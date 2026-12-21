@@ -209,7 +209,7 @@ function App() {
     setNotice('')
     try {
       const result = authMode === 'signup'
-        ? await supabase.auth.signUp({email:authEmail,password:authPassword,options:{data:{display_name:displayName || 'Clarion Member'}}})
+        ? await supabase.auth.signUp({email:authEmail,password:authPassword,options:{data:{display_name:displayName || 'Clarion Member'},emailRedirectTo:new URL(import.meta.env.BASE_URL,window.location.origin).toString()}})
         : await supabase.auth.signInWithPassword({email:authEmail,password:authPassword})
       if (result.error) setNotice(result.error.message)
       else {
