@@ -73,6 +73,7 @@ The live project has recorded migrations through:
 - `20261221171427` — public API privilege hardening.
 - `20261221171500` — community and administration workspace.
 - `20261221171506` — three-founder publication gate.
+- `20261221172053` — community creator foreign-key indexes.
 
 Earlier applied migrations cover the initial schema, account bootstrap, forum moderation, Library storage and article/profile hardening. The migration files are versioned in `supabase/migrations/`.
 
