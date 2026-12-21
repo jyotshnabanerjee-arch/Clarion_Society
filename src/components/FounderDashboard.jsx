@@ -173,7 +173,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
 
   async function saveMootCase(event) {
     event.preventDefault()
-    const sourceLines = newMootCase.sources.split(/\\r?\\n/).map(value => value.trim()).filter(Boolean)
+    const sourceLines = newMootCase.sources.split(/\r?\n/).map(value => value.trim()).filter(Boolean)
     if (!sourceLines.length || !newMootCase.last_checked_at || newMootCase.jurisdiction.trim().length < 2) {
       setMessage('Add a jurisdiction, source-check date and at least one source URL.')
       return
