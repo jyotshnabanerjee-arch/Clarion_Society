@@ -164,7 +164,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
       summary: item.summary || '',
       problem: item.problem || '',
       jurisdiction: item.jurisdiction || 'India',
-      sources: (item.sources || []).map(source => typeof source === 'string' ? source : source?.url || '').filter(Boolean).join('\\n'),
+      sources: (item.sources || []).map(source => typeof source === 'string' ? source : source?.url || '').filter(Boolean).join('\n'),
       last_checked_at: item.last_checked_at || '',
     } : { title: '', summary: '', problem: '', jurisdiction: 'India', sources: '', last_checked_at: '' })
     setMootFormOpen(true)
