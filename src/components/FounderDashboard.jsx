@@ -96,7 +96,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
     setBusyId(article.id)
     setMessage('')
     try {
-      const { error } = await supabase.from('articles').update({ status: 'published', published_at: new Date().toISOString() }).eq('id', article.id)
+      const { error } = await supabase.from('articles').update({ status: 'published' }).eq('id', article.id)
       if (error) throw error
       setMessage('Article published. The database confirmed all three founder approvals.')
       await loadDashboard()
