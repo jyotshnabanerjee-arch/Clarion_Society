@@ -40,7 +40,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
         supabase.from('publication_approvals').select('id,article_id,founder_id,article_version,decision,note,created_at'),
         supabase.from('moot_cases').select('id,title,summary,problem,jurisdiction,sources,last_checked_at,status,content_version,published_at,created_at').order('created_at', { ascending: false }),
         supabase.from('moot_case_approvals').select('id,moot_case_id,founder_id,case_version,decision,note,created_at'),
-        supabase.from('library_resources').select('id,title,description,category,resource_type,jurisdiction,file_name,file_size,status,content_version,published_at,created_at,created_by').order('created_at', { ascending: false }),
+        supabase.from('library_resources').select('id,title,description,category,resource_type,jurisdiction,file_name,file_size,storage_path,status,content_version,published_at,created_at,created_by').order('created_at', { ascending: false }),
         supabase.from('library_resource_approvals').select('id,resource_id,founder_id,resource_version,decision,note,created_at'),
       ])
       const error = articleResult.error || submissionResult.error || approvalResult.error || mootResult.error || mootApprovalResult.error || libraryResult.error || libraryApprovalResult.error
@@ -240,6 +240,23 @@ export default function FounderDashboard({ supabase, user, profile }) {
     }
   }
 
+  async function openLibraryFile(item) {
+    const tab = window.open('about:blank', '_blank')
+    if (!tab) {
+      setMessage('Your browser blocked the document tab. Allow pop-ups for Clarion and try again.')
+      return
+    }
+    try {
+      const { data, error } = await supabase.storage.from('clarion-library').createSignedUrl(item.storage_path, 60)
+      if (error) throw error
+      tab.opener = null
+      tab.location.href = data.signedUrl
+    } catch (error) {
+      tab.close()
+      setMessage(error?.message || 'The Library document could not be opened.')
+    }
+  }
+
   async function recordLibraryDecision(item, decision) {
     setBusyId(item.id)
     try {
@@ -388,6 +405,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
           return <article className="fd-article" data-reveal key={item.id}>
             <div className="fd-article-head"><div><span className="fd-tag">LIBRARY · {item.status.toUpperCase()}</span><h2>{item.title}</h2><p>Version {item.content_version} · {item.category} · {item.jurisdiction} · {item.file_name}</p></div><span className="fd-votes">{libraryApprovedCount(item)}/3 approvals</span></div>
             <p className="fd-summary">{item.description || 'No description provided.'}</p>
+            <div className="fd-source-links"><span>DOCUMENT</span><button type="button" onClick={() => openLibraryFile(item)}>Open document · {item.file_name}</button></div>
             <div className="fd-vote-list">{[0,1,2].map(index => {
               const vote = votes[index]
               return <span key={index} className={vote?.decision === 'approve' ? 'approved' : vote?.decision === 'request_changes' ? 'changes' : ''}>{vote?.decision === 'approve' ? <Check size={13}/> : vote?.decision === 'request_changes' ? <XCircle size={13}/> : <Clock3 size={13}/>} {vote ? (vote.founder_id === user.id ? 'Your decision' : 'Founder decision recorded') : 'Awaiting founder'}</span>
