@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Clock3, RefreshCw, ShieldCheck, XCircle } from 'lucide-react'
 import './FounderDashboard.css'
 import { formatSourceLines, parseSourceLines } from '../lib/validation.js'
@@ -30,9 +30,16 @@ export default function FounderDashboard({ supabase, user, profile }) {
   const [articleForm, setArticleForm] = useState(false)
   const [editingArticle, setEditingArticle] = useState(null)
   const [newArticle, setNewArticle] = useState({ title: '', summary: '', body: '', sources: '', jurisdiction: '', last_checked_at: '', section: 'journal' })
+  const requestGeneration = useRef(0)
 
   const loadDashboard = useCallback(async () => {
-    if (!supabase || !user) { setLoading(false); return }
+    const generation = ++requestGeneration.current
+    if (!supabase || !user) {
+      setArticles([]); setSubmissions([]); setApprovals([]); setMootCases([])
+      setMootApprovals([]); setLibraryResources([]); setLibraryApprovals([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
     try {
       const [articleResult, submissionResult, approvalResult, mootResult, mootApprovalResult, libraryResult, libraryApprovalResult] = await Promise.all([
@@ -44,6 +51,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
         supabase.from('library_resources').select('id,title,description,category,resource_type,jurisdiction,file_name,file_size,storage_path,status,content_version,published_at,created_at,created_by').order('created_at', { ascending: false }),
         supabase.from('library_resource_approvals').select('id,resource_id,founder_id,resource_version,decision,note,created_at'),
       ])
+      if (generation !== requestGeneration.current) return
       const error = articleResult.error || submissionResult.error || approvalResult.error || mootResult.error || mootApprovalResult.error || libraryResult.error || libraryApprovalResult.error
       if (error) throw error
       setArticles(articleResult.data || [])
@@ -54,9 +62,9 @@ export default function FounderDashboard({ supabase, user, profile }) {
       setLibraryResources(libraryResult.data || [])
       setLibraryApprovals(libraryApprovalResult.data || [])
     } catch (error) {
-      setMessage('The founder workspace could not refresh: ' + (error?.message || 'Please try again.'))
+      if (generation === requestGeneration.current) setMessage('The founder workspace could not refresh: ' + (error?.message || 'Please try again.'))
     } finally {
-      setLoading(false)
+      if (generation === requestGeneration.current) setLoading(false)
     }
   }, [supabase, user])
 
