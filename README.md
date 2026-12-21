@@ -84,6 +84,7 @@ The live project has recorded migrations through:
 - `20261221173033` — source-review date and jurisdiction validation.
 - `20261221175407` — least-privilege defaults, submission integrity, contact rate limiting and Library publication approvals.
 - `20261221181015` — direct client Library writes disabled, server-only uploads, metadata integrity checks and column-level update permissions.
+- `20261221181228` — expire keyed contact rate-limit digests after 30 days.
 
 Earlier applied migrations cover the initial schema, account bootstrap, forum moderation, Library storage and article/profile hardening. The migration files are versioned in `supabase/migrations/`.
 
@@ -91,7 +92,7 @@ The three-founder gate requires exactly three founder profiles and approval from
 
 The Library bucket is private. Uploads pass through an authenticated Edge Function that verifies the caller and editor/founder role, checks the actual PDF, DOC, DOCX or TXT file signature and enforces a 20 MB limit. Direct browser uploads and file updates are blocked; the server-only function writes the private file and draft metadata. Files remain private until all three founders approve the current version. There is no antivirus/malware scanner yet; do not describe this as malware-free or upload files from untrusted sources.
 
-The contact form uses a server-side Edge Function, a three-messages-per-hour IP rate limit and a one-way IP digest; raw IP addresses are not stored in the rate-limit table. Direct browser inserts into the contact table are blocked. Messages are available only to founders. Production email delivery is not configured.
+The contact form uses a server-side Edge Function, a three-messages-per-hour IP rate limit and a keyed HMAC digest that expires after 30 days; raw IP addresses are not stored in the rate-limit table. Direct browser inserts into the contact table are blocked. Messages are available only to founders. Production email delivery is not configured.
 
 ## Branch workflow
 
