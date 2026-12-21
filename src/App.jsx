@@ -303,18 +303,29 @@ function App() {
     if (!supabase) { setNotice('Contact form will be available once Supabase is configured.'); return }
     const payload = {
       name: contactName.trim(),
-      email: contactEmail.trim(),
+      email: contactEmail.trim().toLowerCase(),
       subject: contactSubject.trim(),
-      message: contactMessage.trim()
+      message: contactMessage.trim(),
+      website: String(new FormData(e.currentTarget).get('website') || '').trim()
     }
-    if (!payload.name || !payload.subject || !payload.message) {
-      setNotice('Please complete each contact field.')
+    if (payload.name.length < 1 || payload.name.length > 100 ||
+        !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(payload.email) || payload.email.length > 254 ||
+        payload.subject.length < 3 || payload.subject.length > 140 ||
+        payload.message.length < 10 || payload.message.length > 3000) {
+      setNotice('Please check the name, email, subject and message fields.')
       return
     }
     setBusy(true)
     try {
-      const {error} = await supabase.from('contact_messages').insert(payload)
-      if (error) throw error
+      const {error} = await supabase.functions.invoke('contact-message', { body: payload })
+      if (error) {
+        let message = error.message || 'The contact service could not accept your message.'
+        if (error.context && typeof error.context.json === 'function') {
+          const details = await error.context.json().catch(() => null)
+          if (details?.error) message = details.error
+        }
+        throw new Error(message)
+      }
       setNotice('Your message has been sent. Thank you.')
       setContactName('')
       setContactEmail('')
@@ -362,7 +373,7 @@ function App() {
         : <><div className="toolbar"><label className="search-field"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search this section"/></label>{user && <button className="primary-btn" onClick={()=>setShowSubmit(true)}><Feather size={16}/> Submit your work</button>}</div>{currentArticles.length ? <div className="article-list">{currentArticles.map((a,i)=><article className="article-row" data-reveal key={a.id||a.title}><span className="article-count">{String(i+1).padStart(2,'0')}</span><div><span className="card-tag">{a.section?.replaceAll('-',' ')}</span><h3>{a.title}</h3><p>{a.summary}</p>{a.jurisdiction && <small className="article-jurisdiction">{a.jurisdiction}</small>}</div><span className="article-date">{a.published_at && !Number.isNaN(Date.parse(a.published_at)) ? new Date(a.published_at).toLocaleDateString() : ''}</span><button className="article-read" onClick={()=>setSelectedArticle(a)}>Read article <ArrowRight size={14}/></button></article>)}</div> : <div className="empty-state"><BookOpen size={27}/><h3>No publications yet.</h3><p>Content will appear here after it has been uploaded and approved by the Clarion editorial team.</p></div>}<p className="public-note">Public reading is open to everyone. Registered members can submit original work for editorial review.</p></>}
         {showSubmit && <form className="submit-panel" data-reveal onSubmit={page==='forum'?postForum:page==='moot-court'?submitMoot:submitWork}><div className="panel-head"><h3>{page==='forum'?'Start a discussion':page==='moot-court'?'Submit your Moot Court argument':'Submit work for review'}</h3><button type="button" onClick={()=>setShowSubmit(false)}><X size={18}/></button></div>{page==='moot-court'?<select required value={draftTitle} onChange={e=>setDraftTitle(e.target.value)}><option value="petitioner">Petitioner</option><option value="respondent">Respondent</option><option value="judge">Judge / Bench notes</option></select>:<input required value={draftTitle} onChange={e=>setDraftTitle(e.target.value)} placeholder="Title"/>}<textarea required rows="5" value={draftBody} onChange={e=>setDraftBody(e.target.value)} placeholder={page==='forum'?'Write your discussion post…':page==='moot-court'?'Write your arguments, issues and proposed remedy…':'Write or paste your submission…'}/><button className="primary-btn" disabled={busy}>{busy?'Sending…':'Send for review'} <Send size={15}/></button></form>}
         {page==='about' && <div className="founders-note" data-reveal><span className="card-tag">FOUNDING TEAM</span><h3>Three students. One shared purpose.</h3><p>Clarion is being established by three student founders. The organisation’s formal titles and areas of responsibility will be confirmed by the founding team.</p></div>}
-        {page==='about' && <div className="contact-panel" data-reveal><div><Mail size={24}/><h3>Get in touch</h3><p>Questions, collaboration ideas or general enquiries are welcome.</p></div><form onSubmit={sendContact}><input required maxLength={100} value={contactName} onChange={e=>setContactName(e.target.value)} placeholder="Your name or preferred name"/><input type="email" required maxLength={254} value={contactEmail} onChange={e=>setContactEmail(e.target.value)} placeholder="Your email address"/><input required maxLength={140} value={contactSubject} onChange={e=>setContactSubject(e.target.value)} placeholder="Subject"/><textarea required maxLength={3000} rows="4" value={contactMessage} onChange={e=>setContactMessage(e.target.value)} placeholder="Your message"/><small>Please do not include confidential legal documents or sensitive personal information.</small><button className="primary-btn" disabled={busy}>Send message <ArrowRight size={15}/></button></form></div>}
+        {page==='about' && <div className="contact-panel" data-reveal><div><Mail size={24}/><h3>Get in touch</h3><p>Questions, collaboration ideas or general enquiries are welcome.</p></div><form onSubmit={sendContact}><input required maxLength={100} aria-label="Your name or preferred name" value={contactName} onChange={e=>setContactName(e.target.value)} placeholder="Your name or preferred name"/><input type="email" required maxLength={254} aria-label="Your email address" value={contactEmail} onChange={e=>setContactEmail(e.target.value)} placeholder="Your email address"/><input required maxLength={140} aria-label="Subject" value={contactSubject} onChange={e=>setContactSubject(e.target.value)} placeholder="Subject"/><textarea required minLength={10} maxLength={3000} aria-label="Your message" rows="4" value={contactMessage} onChange={e=>setContactMessage(e.target.value)} placeholder="Your message"/><input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="contact-honeypot" /><small>Please do not include confidential legal documents or sensitive personal information.</small><button className="primary-btn" disabled={busy}>Send message <ArrowRight size={15}/></button></form></div>}
       </section>}
       {selectedArticle && <div className="article-reader-backdrop" onClick={()=>setSelectedArticle(null)}>
         <article className="article-reader" role="dialog" aria-modal="true" aria-labelledby="article-reader-title" tabIndex="-1" onClick={event=>event.stopPropagation()}>
