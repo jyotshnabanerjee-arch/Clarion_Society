@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { AlarmClock, ArrowRight, CheckCircle2, CircleHelp, FileWarning, Gavel, Handshake, MessageSquareText, Scale, ShieldAlert, RotateCcw, Trophy } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { AlarmClock, ArrowRight, CheckCircle2, FileWarning, Gavel, Handshake, MessageSquareText, Scale, ShieldAlert, RotateCcw, Trophy } from 'lucide-react'
 import './SimulationSuite.css'
 
 const games = [
@@ -89,7 +89,7 @@ export default function SimulationSuite(){
      <div className="ss-brief"><b>SIMULATED HEARING · FICTIONAL EVIDENCE EXERCISE</b><p>Listen to the statement as it appears in the record. Decide whether to raise an objection or let it pass. This simplified exercise is not a guide to real courtroom procedure.</p></div>
      <div className="ss-progress">STATEMENT {obIndex+1} OF {objections.length}<span>SCORE {obScore}/{objections.length}</span></div>
      <blockquote className="ss-testimony">“{objections[obIndex].line}”</blockquote>
-     {!obAnswer?<><div className="ss-choice-row"><button onClick={()=>chooseObjection('none')}>Let it pass</button><div className="ss-ground-grid">{['leading','hearsay','relevance','speculation','argumentative'].map(g=><button key={g} onClick={()=>chooseObjection(g)}>{g}</button>)}</div></div></>:<div className="ss-feedback"><b>{obAnswer===objections[obIndex].ground&&objections[obIndex].correct?'Correct issue identified':'Consider the context'}</b><p>{objections[obIndex].why}</p><small>For this training prompt, the intended response is {objections[obIndex].correct?objections[obIndex].ground:'let it pass'}.</small></div>}
+     {!obAnswer?<><div className="ss-choice-row"><button onClick={()=>chooseObjection('none')}>Let it pass</button><div className="ss-ground-grid">{['leading','hearsay','relevance','speculation','argumentative'].map(g=><button key={g} onClick={()=>chooseObjection(g)}>{g}</button>)}</div></div></>:<div className="ss-feedback"><b>{obAnswer===objections[obIndex].ground&&objections[obIndex].correct?'Correct issue identified':'Consider the context'}</b><p>{objections[obIndex].why}</p><small>For this training prompt, the intended response is {objections[obIndex].ground==='none'?'let it pass':objections[obIndex].ground}.</small></div>}
      <button className="ss-primary" onClick={nextOb}>{obAnswer?'Next statement':'Skip statement'} <ArrowRight size={15}/></button>
     </div>}
     {active==='deal'&&<div className="ss-content">
