@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ShieldCheck, MessageSquare, FileText, Gavel, FolderKanban, Bell, Mail, Flag, RefreshCw, Check, X, Plus, Eye, Clock3, Users, UserRound } from 'lucide-react'
 import './AdminConsole.css'
 const noop=()=>{}
-const emptyData={forum:[],submissions:[],projects:[],applications:[],announcements:[],reports:[],members:[],inbox:[]}
+const emptyData={forum:[],submissions:[],mootSubmissions:[],projects:[],applications:[],announcements:[],reports:[],members:[],inbox:[]}
 const tabs=[['overview','Overview',ShieldCheck],['forum','Forum',MessageSquare],['submissions','Submissions',FileText],['moot-submissions','Moot Court',Gavel],['projects','Projects',FolderKanban],['announcements','Announcements',Bell],['reports','Reports',Flag],['members','Member directory',Users],['inbox','Contact inbox',Mail]]
 export default function AdminConsole({supabase,user,profile,onNotice=noop}){
  const [tab,setTab]=useState('overview'),[data,setData]=useState({forum:[],submissions:[],mootSubmissions:[],projects:[],applications:[],announcements:[],reports:[],members:[],inbox:[]}),[loading,setLoading]=useState(false),[busy,setBusy]=useState(''),[showComposer,setShowComposer]=useState(false),[announcement,setAnnouncement]=useState({title:'',body:'',audience:'public'})
