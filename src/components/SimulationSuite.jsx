@@ -48,6 +48,7 @@ export default function SimulationSuite(){
  const [trapDone,setTrapDone]=useState(false)
  const [obIndex,setObIndex]=useState(0)
  const [obAnswer,setObAnswer]=useState('')
+ const [obSeconds,setObSeconds]=useState(10)
  const [obScore,setObScore]=useState(0)
  const [dealIndex,setDealIndex]=useState(0)
  const [meters,setMeters]=useState({leverage:5,probability:5,trust:5})
@@ -59,12 +60,14 @@ export default function SimulationSuite(){
  const [ethScore,setEthScore]=useState(0)
  useEffect(()=>{if(!running||seconds<=0)return;const t=setTimeout(()=>setSeconds(s=>s-1),1000);return()=>clearTimeout(t)},[running,seconds])
  useEffect(()=>{if(seconds===0)setRunning(false)},[seconds])
+ useEffect(()=>{if(active!=='objection'||obAnswer||obSeconds<=0)return;const t=setTimeout(()=>setObSeconds(s=>s-1),1000);return()=>clearTimeout(t)},[active,obAnswer,obSeconds])
+ useEffect(()=>{if(active==='objection'&&obSeconds===0&&!obAnswer)setObAnswer('none')},[active,obSeconds,obAnswer])
  const resetTrap=()=>{setSeconds(120);setRunning(false);setSelected([]);setRewrites({});setTrapDone(false)}
  const chooseRisk=id=>{if(trapDone||seconds===0)return;setSelected(a=>a.includes(id)?a.filter(x=>x!==id):[...a,id])}
  const submitTrap=()=>{setRunning(false);setTrapDone(true)}
  const trapScore=clauses.filter(c=>selected.includes(c.id)===c.risk).length
  const chooseObjection=ground=>{if(obAnswer)return;setObAnswer(ground);if(ground===objections[obIndex].ground&&objections[obIndex].correct)setObScore(s=>s+1)}
- const nextOb=()=>{setObIndex(i=>(i+1)%objections.length);setObAnswer('')}
+ const nextOb=()=>{setObIndex(i=>(i+1)%objections.length);setObAnswer('');setObSeconds(10)}
  const makeDealChoice=choice=>{const [label,change,note]=choice;setMeters(m=>Object.fromEntries(Object.entries(m).map(([k,v])=>[k,Math.max(0,Math.min(10,v+change[k]))])));setDealNotes(n=>[...n,note]);setDealIndex(i=>i+1)}
  const resetDeal=()=>{setDealIndex(0);setMeters({leverage:5,probability:5,trust:5});setDealNotes([])}
  const toggleQuestion=i=>setIntakeAsked(a=>a.includes(i)?a.filter(x=>x!==i):[...a,i])
@@ -87,7 +90,7 @@ export default function SimulationSuite(){
     </div>}
     {active==='objection'&&<div className="ss-content">
      <div className="ss-brief"><b>SIMULATED HEARING · FICTIONAL EVIDENCE EXERCISE</b><p>Listen to the statement as it appears in the record. Decide whether to raise an objection or let it pass. This simplified exercise is not a guide to real courtroom procedure.</p></div>
-     <div className="ss-progress">STATEMENT {obIndex+1} OF {objections.length}<span>SCORE {obScore}/{objections.length}</span></div>
+     <div className="ss-progress">STATEMENT {obIndex+1} OF {objections.length}<span>DECISION: {obAnswer?'LOCKED':obSeconds+'s'} · SCORE {obScore}/{objections.length}</span></div>
      <blockquote className="ss-testimony">“{objections[obIndex].line}”</blockquote>
      {!obAnswer?<><div className="ss-choice-row"><button onClick={()=>chooseObjection('none')}>Let it pass</button><div className="ss-ground-grid">{['leading','hearsay','relevance','speculation','argumentative'].map(g=><button key={g} onClick={()=>chooseObjection(g)}>{g}</button>)}</div></div></>:<div className="ss-feedback"><b>{obAnswer===objections[obIndex].ground&&objections[obIndex].correct?'Correct issue identified':'Consider the context'}</b><p>{objections[obIndex].why}</p><small>For this training prompt, the intended response is {objections[obIndex].ground==='none'?'let it pass':objections[obIndex].ground}.</small></div>}
      <button className="ss-primary" onClick={nextOb}>{obAnswer?'Next statement':'Skip statement'} <ArrowRight size={15}/></button>
