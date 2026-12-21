@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Clock3, FileText, RefreshCw, ShieldCheck, XCircle } from 'lucide-react'
+import { Check, Clock3, FileText, RefreshCw, ShieldCheck, XCircle, Gavel } from 'lucide-react'
 import './FounderDashboard.css'
 
 const sections = [
@@ -14,6 +14,11 @@ export default function FounderDashboard({ supabase, user, profile }) {
   const [articles, setArticles] = useState([])
   const [submissions, setSubmissions] = useState([])
   const [approvals, setApprovals] = useState([])
+  const [mootCases, setMootCases] = useState([])
+  const [mootApprovals, setMootApprovals] = useState([])
+  const [mootFormOpen, setMootFormOpen] = useState(false)
+  const [editingMootCase, setEditingMootCase] = useState(null)
+  const [newMootCase, setNewMootCase] = useState({ title: '', summary: '', problem: '', jurisdiction: 'India', sources: '', last_checked_at: '' })
   const [tab, setTab] = useState('overview')
   const [notes, setNotes] = useState({})
   const [busyId, setBusyId] = useState('')
@@ -26,16 +31,20 @@ export default function FounderDashboard({ supabase, user, profile }) {
     if (!supabase || !user) { setLoading(false); return }
     setLoading(true)
     try {
-      const [articleResult, submissionResult, approvalResult] = await Promise.all([
+      const [articleResult, submissionResult, approvalResult, mootResult, mootApprovalResult] = await Promise.all([
         supabase.from('articles').select('id,title,slug,summary,body,sources,jurisdiction,last_checked_at,section,status,content_version,published_at,created_at').order('updated_at', { ascending: false }),
         supabase.from('submissions').select('id,title,abstract,content,section,status,reviewer_notes,created_at,author_id').order('created_at', { ascending: false }),
         supabase.from('publication_approvals').select('id,article_id,founder_id,article_version,decision,note,created_at'),
+        supabase.from('moot_cases').select('id,title,summary,problem,jurisdiction,sources,last_checked_at,status,content_version,published_at,created_at').order('created_at', { ascending: false }),
+        supabase.from('moot_case_approvals').select('id,moot_case_id,founder_id,case_version,decision,note,created_at'),
       ])
-      const error = articleResult.error || submissionResult.error || approvalResult.error
+      const error = articleResult.error || submissionResult.error || approvalResult.error || mootResult.error || mootApprovalResult.error
       if (error) throw error
       setArticles(articleResult.data || [])
       setSubmissions(submissionResult.data || [])
       setApprovals(approvalResult.data || [])
+      setMootCases(mootResult.data || [])
+      setMootApprovals(mootApprovalResult.data || [])
       setMessage('')
     } catch (error) {
       setMessage('The founder workspace could not refresh: ' + (error?.message || 'Please try again.'))
@@ -146,6 +155,105 @@ export default function FounderDashboard({ supabase, user, profile }) {
     }
   }
 
+  const currentMootApprovals = (item) => mootApprovals.filter(vote => vote.moot_case_id === item.id && vote.case_version === item.content_version)
+  const mootApprovedCount = (item) => currentMootApprovals(item).filter(vote => vote.decision === 'approve').length
+
+  function openMootEditor(item = null) {
+    setEditingMootCase(item)
+    setNewMootCase(item ? {
+      title: item.title || '',
+      summary: item.summary || '',
+      problem: item.problem || '',
+      jurisdiction: item.jurisdiction || 'India',
+      sources: (item.sources || []).map(source => typeof source === 'string' ? source : source?.url || '').filter(Boolean).join('\\n'),
+      last_checked_at: item.last_checked_at || '',
+    } : { title: '', summary: '', problem: '', jurisdiction: 'India', sources: '', last_checked_at: '' })
+    setMootFormOpen(true)
+  }
+
+  async function saveMootCase(event) {
+    event.preventDefault()
+    const sourceLines = newMootCase.sources.split(/\\r?\\n/).map(value => value.trim()).filter(Boolean)
+    if (!sourceLines.length || !newMootCase.last_checked_at || newMootCase.jurisdiction.trim().length < 2) {
+      setMessage('Add a jurisdiction, source-check date and at least one source URL.')
+      return
+    }
+    let sources
+    try {
+      sources = sourceLines.map(value => {
+        const url = new URL(value)
+        if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Only HTTP and HTTPS source links are accepted.')
+        return { url: url.toString() }
+      })
+    } catch (error) {
+      setMessage(error?.message || 'Check the source URLs and try again.')
+      return
+    }
+    if (sources.length > 20) {
+      setMessage('Add no more than 20 source links.')
+      return
+    }
+    setBusyId('moot-case')
+    try {
+      const payload = {
+        title: newMootCase.title.trim(),
+        summary: newMootCase.summary.trim(),
+        problem: newMootCase.problem.trim(),
+        jurisdiction: newMootCase.jurisdiction.trim(),
+        sources,
+        last_checked_at: newMootCase.last_checked_at,
+        status: 'draft',
+      }
+      const result = editingMootCase
+        ? await supabase.from('moot_cases').update(payload).eq('id', editingMootCase.id)
+        : await supabase.from('moot_cases').insert(payload)
+      if (result.error) throw result.error
+      setMootFormOpen(false)
+      setEditingMootCase(null)
+      setNewMootCase({ title: '', summary: '', problem: '', jurisdiction: 'India', sources: '', last_checked_at: '' })
+      setMessage(editingMootCase ? 'Moot Court draft updated. Previous approvals no longer apply to this version.' : 'Moot Court draft saved. All three founders must approve it before publication.')
+      await loadDashboard()
+    } catch (error) {
+      setMessage(error?.message || 'The Moot Court draft could not be saved.')
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  async function recordMootDecision(item, decision) {
+    setBusyId(item.id)
+    try {
+      const { error } = await supabase.from('moot_case_approvals').upsert({
+        moot_case_id: item.id,
+        founder_id: user.id,
+        case_version: item.content_version,
+        decision,
+        note: notes['moot-' + item.id] || null,
+      }, { onConflict: 'moot_case_id,founder_id,case_version' })
+      if (error) throw error
+      setMessage(decision === 'approve' ? 'Your approval has been recorded for this Moot Court version.' : 'Your request for changes has been recorded.')
+      await loadDashboard()
+    } catch (error) {
+      setMessage(error?.message || 'Your Moot Court decision could not be saved.')
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  async function publishMootCase(item) {
+    setBusyId(item.id)
+    try {
+      const { error } = await supabase.from('moot_cases').update({ status: 'published' }).eq('id', item.id)
+      if (error) throw error
+      setMessage('Moot Court exercise published after all three founder approvals.')
+      await loadDashboard()
+    } catch (error) {
+      setMessage(error?.message || 'Publication is blocked until all three founders approve the current version.')
+    } finally {
+      setBusyId('')
+    }
+  }
+
   async function updateSubmission(submission, status) {
     setBusyId(submission.id)
     try {
@@ -175,7 +283,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
       <div><span>PUBLISHED</span><strong>{articles.filter(a => a.status === 'published').length}</strong></div>
     </div>
     <div className="fd-tabs">
-      {['overview','articles','submissions'].map(item => <button key={item} className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>{item[0].toUpperCase()+item.slice(1)}</button>)}
+      {['overview','articles','submissions','moot-cases'].map(item => <button key={item} className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>{item === 'moot-cases' ? 'Moot Court' : item[0].toUpperCase()+item.slice(1)}</button>)}
     </div>
     {message && <div className="fd-message" role="status">{message}</div>}
     {loading ? <p className="fd-empty">Loading the founder workspace…</p> : <>
@@ -218,6 +326,38 @@ export default function FounderDashboard({ supabase, user, profile }) {
           </article>
         })}
         {!articles.length && <p className="fd-empty">No articles have been created yet.</p>}
+      </div>}
+      {tab === 'moot-cases' && <div className="fd-list">
+        <div className="fd-create-bar"><div><h2>Moot Court workspace</h2><p>Prepare a draft exercise. All three founders must approve the same version before it can be published.</p></div><button onClick={() => openMootEditor()}>{mootFormOpen ? 'New draft' : 'Create exercise'}</button></div>
+        {mootFormOpen && <form className="fd-new-article" onSubmit={saveMootCase}>
+          <input required maxLength={140} value={newMootCase.title} onChange={e => setNewMootCase(current => ({...current,title:e.target.value}))} placeholder="Exercise title"/>
+          <input required maxLength={180} value={newMootCase.jurisdiction} onChange={e => setNewMootCase(current => ({...current,jurisdiction:e.target.value}))} placeholder="Jurisdiction"/>
+          <label className="fd-date-field">Sources last checked<input required type="date" value={newMootCase.last_checked_at} onChange={e => setNewMootCase(current => ({...current,last_checked_at:e.target.value}))}/></label>
+          <textarea required value={newMootCase.summary} onChange={e => setNewMootCase(current => ({...current,summary:e.target.value}))} placeholder="Short summary"/>
+          <textarea required rows="8" value={newMootCase.problem} onChange={e => setNewMootCase(current => ({...current,problem:e.target.value}))} placeholder="Full educational problem and instructions"/>
+          <textarea required rows="4" value={newMootCase.sources} onChange={e => setNewMootCase(current => ({...current,sources:e.target.value}))} placeholder="Official source URLs — one per line"/>
+          <div className="fd-actions-inline"><button disabled={busyId === 'moot-case'}>{busyId === 'moot-case' ? 'Saving…' : editingMootCase ? 'Save new draft version' : 'Save as draft'}</button><button type="button" onClick={() => {setMootFormOpen(false);setEditingMootCase(null)}}>Cancel</button></div>
+        </form>}
+        {mootCases.map(item => {
+          const votes = currentMootApprovals(item)
+          const mine = votes.find(vote => vote.founder_id === user.id)
+          const approved = votes.filter(vote => vote.decision === 'approve').length === 3
+          return <article className="fd-article" data-reveal key={item.id}>
+            <div className="fd-article-head"><div><span className="fd-tag">MOOT COURT · {item.status.toUpperCase()}</span><h2>{item.title}</h2><p>Version {item.content_version} · {item.jurisdiction} · sources checked {item.last_checked_at || 'not recorded'}</p></div><span className="fd-votes">{approved ? '3/3 approved' : votes.filter(vote=>vote.decision==='approve').length+'/3 approvals'}</span></div>
+            <p className="fd-summary">{item.summary}</p>
+            <details className="fd-moot-preview"><summary>Preview educational problem</summary><p>{item.problem}</p></details>
+            {!!item.sources?.length && <div className="fd-source-links"><span>SOURCES</span>{item.sources.map((source,index)=>{const url=typeof source==='string'?source:source?.url;return /^https?:\/\//i.test(url||'')?<a key={index} href={url} target="_blank" rel="noopener noreferrer">Source {index+1}</a>:null})}</div>}
+            {item.status !== 'published' && <div className="fd-actions">
+              <textarea value={notes['moot-' + item.id] || ''} onChange={e => setNotes(current => ({...current,['moot-' + item.id]:e.target.value}))} placeholder="Optional review note"/>
+              <div><button className="fd-approve" disabled={busyId===item.id || mine?.decision==='approve'} onClick={()=>recordMootDecision(item,'approve')}><Check size={14}/> Approve this version</button><button className="fd-request" disabled={busyId===item.id} onClick={()=>recordMootDecision(item,'request_changes')}><XCircle size={14}/> Request changes</button></div>
+              <button className="fd-publish" disabled={!approved || busyId===item.id} onClick={()=>publishMootCase(item)}>Publish after all 3 approvals</button>
+              {!approved && <small>Publishing unlocks only after all three founders approve version {item.content_version}.</small>}
+              <button className="fd-request" type="button" disabled={busyId===item.id} onClick={()=>openMootEditor(item)}>Edit draft</button>
+            </div>}
+            {item.status==='published' && <div className="fd-message">Published · {item.published_at ? new Date(item.published_at).toLocaleDateString() : 'date recorded by database'}</div>}
+          </article>
+        })}
+        {!mootCases.length && <p className="fd-empty">No Moot Court exercises have been created yet.</p>}
       </div>}
       {tab === 'submissions' && <div className="fd-list">
         {submissions.map(submission => <article className="fd-submission" data-reveal key={submission.id}>
