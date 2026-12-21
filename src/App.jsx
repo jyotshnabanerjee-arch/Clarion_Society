@@ -79,9 +79,15 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!supabase || !user) { setProfile(null); return }
+    let active = true
+    if (!supabase || !user) {
+      setProfile(null)
+      return () => { active = false }
+    }
     supabase.from('profiles').select('id,display_name,role').eq('id', user.id).single()
-      .then(({data}) => setProfile(data || null))
+      .then(({data}) => { if (active) setProfile(data || null) })
+      .catch(() => { if (active) setProfile(null) })
+    return () => { active = false }
   }, [user])
 
   useEffect(() => {
@@ -131,14 +137,24 @@ function App() {
   const go = (target) => { setPage(target); setMobileOpen(false); setSearch(''); window.scrollTo({top:0,behavior:'smooth'}) }
 
   async function authenticate(e) {
-    e.preventDefault(); if (!supabase) { setNotice('Connect the Supabase environment variables to enable member accounts.'); return }
-    setBusy(true); setNotice('')
-    const result = authMode === 'signup'
-      ? await supabase.auth.signUp({email:authEmail,password:authPassword,options:{data:{display_name:displayName || 'Clarion Member'}}})
-      : await supabase.auth.signInWithPassword({email:authEmail,password:authPassword})
-    setBusy(false)
-    if (result.error) setNotice(result.error.message)
-    else { setNotice(authMode==='signup'?'Account created. Check your email if confirmation is enabled.':'Welcome back.'); if(authMode==='signin') setAuthOpen(false) }
+    e.preventDefault()
+    if (!supabase) { setNotice('Connect the Supabase environment variables to enable member accounts.'); return }
+    setBusy(true)
+    setNotice('')
+    try {
+      const result = authMode === 'signup'
+        ? await supabase.auth.signUp({email:authEmail,password:authPassword,options:{data:{display_name:displayName || 'Clarion Member'}}})
+        : await supabase.auth.signInWithPassword({email:authEmail,password:authPassword})
+      if (result.error) setNotice(result.error.message)
+      else {
+        setNotice(authMode==='signup'?'Account created. Check your email if confirmation is enabled.':'Welcome back.')
+        if(authMode==='signin') setAuthOpen(false)
+      }
+    } catch (error) {
+      setNotice(error?.message || 'Authentication could not be completed. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
   async function signOut() { await supabase?.auth.signOut(); setUser(null); setNotice('You have signed out.') }
 
