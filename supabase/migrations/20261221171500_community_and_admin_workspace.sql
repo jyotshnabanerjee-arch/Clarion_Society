@@ -1,5 +1,5 @@
 -- Clarion community and administration workspace.
--- Review and apply separately. This migration is not applied to production.
+-- Applied to the live Clarion Supabase project as migration version 20261221171500.
 
 create table if not exists public.member_cards (
  user_id uuid primary key references auth.users(id) on delete cascade,
