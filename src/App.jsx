@@ -156,47 +156,101 @@ function App() {
       setBusy(false)
     }
   }
-  async function signOut() { await supabase?.auth.signOut(); setUser(null); setNotice('You have signed out.') }
+  async function signOut() {
+    try {
+      const {error} = await supabase?.auth.signOut()
+      if (error) throw error
+      setUser(null)
+      setNotice('You have signed out.')
+    } catch (error) {
+      setNotice(error?.message || 'Sign out could not be completed. Please try again.')
+    }
+  }
 
   async function submitWork(e) {
     e.preventDefault()
     if (!user) { setAuthOpen(true); setNotice('Sign in to submit work.'); return }
     if (!supabase) return
     setBusy(true)
-    const {error} = await supabase.from('submissions').insert({author_id:user.id,title:draftTitle,content:draftBody,section:page==='juris-guide'?'juris-guide':page==='case-files'||page==='moot-court'?'case-files':page==='world-affairs'?'world-affairs':'journal'})
-    setBusy(false)
-    setNotice(error ? error.message : 'Your submission has been sent for review.')
-    if (!error) { setDraftTitle(''); setDraftBody(''); setShowSubmit(false) }
+    try {
+      const {error} = await supabase.from('submissions').insert({author_id:user.id,title:draftTitle,content:draftBody,section:page==='juris-guide'?'juris-guide':page==='case-files'||page==='moot-court'?'case-files':page==='world-affairs'?'world-affairs':'journal'})
+      if (error) throw error
+      setNotice('Your submission has been sent for review.')
+      setDraftTitle('')
+      setDraftBody('')
+      setShowSubmit(false)
+    } catch (error) {
+      setNotice(error?.message || 'Your submission could not be sent. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
   async function postForum(e) {
     e.preventDefault()
     if (!user) { setAuthOpen(true); setNotice('Sign in as a member to join the discussion.'); return }
     if (!supabase) return
     setBusy(true)
-    const {error} = await supabase.from('forum_posts').insert({author_id:user.id,title:draftTitle,body:draftBody,status:'hidden'})
-    setBusy(false); setNotice(error ? error.message : 'Your post has been submitted and is awaiting moderator review.')
-    if (!error) { setDraftTitle(''); setDraftBody(''); setShowSubmit(false); const {data}=await supabase.from('forum_posts').select('id,title,body,topic,created_at').eq('status','visible').order('created_at',{ascending:false}).limit(30); setForumPosts(data||[]) }
+    try {
+      const {error} = await supabase.from('forum_posts').insert({author_id:user.id,title:draftTitle,body:draftBody,status:'hidden'})
+      if (error) throw error
+      setNotice('Your post has been submitted and is awaiting moderator review.')
+      setDraftTitle('')
+      setDraftBody('')
+      setShowSubmit(false)
+      const {data, error:refreshError} = await supabase.from('forum_posts').select('id,title,body,topic,created_at').eq('status','visible').order('created_at',{ascending:false}).limit(30)
+      if (refreshError) setNotice('Your post was submitted, but the discussion list could not refresh.')
+      else setForumPosts(data || [])
+    } catch (error) {
+      setNotice(error?.message || 'Your post could not be submitted. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
   async function reportForumPost(postId) {
     if (!user) { setAuthOpen(true); setNotice('Sign in to report a discussion.'); return }
     if (!supabase) return
-    const { error } = await supabase.from('forum_reports').insert({ post_id: postId, reporter_id: user.id, reason: 'Community review requested' })
-    setNotice(error ? (error.code === '23505' ? 'You have already reported this discussion.' : 'Report could not be sent: ' + error.message) : 'Report sent to the moderation team.')
+    try {
+      const {error} = await supabase.from('forum_reports').insert({post_id:postId,reporter_id:user.id,reason:'Community review requested'})
+      if (error) throw error
+      setNotice('Report sent to the moderation team.')
+    } catch (error) {
+      setNotice(error?.code === '23505' ? 'You have already reported this discussion.' : 'Report could not be sent: '+(error?.message || 'Please try again.'))
+    }
   }
   async function submitMoot(e) {
     e.preventDefault()
     if (!user) { setAuthOpen(true); setNotice('Sign in to participate in Moot Court.'); return }
     if (!supabase || !selectedMootCase) return
     setBusy(true)
-    const {error}=await supabase.from('moot_submissions').insert({case_id:selectedMootCase,author_id:user.id,side:draftTitle,memorial:draftBody})
-    setBusy(false)
-    setNotice(error ? error.message : 'Your Moot Court argument has been submitted for review.')
-    if (!error) { setDraftTitle(''); setDraftBody(''); setShowSubmit(false); setSelectedMootCase(null) }
+    try {
+      const {error} = await supabase.from('moot_submissions').insert({case_id:selectedMootCase,author_id:user.id,side:draftTitle,memorial:draftBody})
+      if (error) throw error
+      setNotice('Your Moot Court argument has been submitted for review.')
+      setDraftTitle('')
+      setDraftBody('')
+      setShowSubmit(false)
+      setSelectedMootCase(null)
+    } catch (error) {
+      setNotice(error?.message || 'Your argument could not be submitted. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
   async function sendContact(e) {
-    e.preventDefault(); if(!supabase) {setNotice('Contact form will be available once Supabase is configured.');return}
-    setBusy(true); const {error}=await supabase.from('contact_messages').insert({name:'Website visitor',email:contactEmail,subject:'Website enquiry',message:contactMessage})
-    setBusy(false);setNotice(error?error.message:'Your message has been sent. Thank you.');if(!error){setContactEmail('');setContactMessage('')}
+    e.preventDefault()
+    if (!supabase) { setNotice('Contact form will be available once Supabase is configured.'); return }
+    setBusy(true)
+    try {
+      const {error} = await supabase.from('contact_messages').insert({name:'Website visitor',email:contactEmail,subject:'Website enquiry',message:contactMessage})
+      if (error) throw error
+      setNotice('Your message has been sent. Thank you.')
+      setContactEmail('')
+      setContactMessage('')
+    } catch (error) {
+      setNotice(error?.message || 'Your message could not be sent. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const currentArticles = articles.filter(a => (a.title+' '+(a.summary||'')).toLowerCase().includes(search.toLowerCase()))
