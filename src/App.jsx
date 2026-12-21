@@ -3,10 +3,11 @@ import { ArrowRight, BookOpen, Scale, Globe2, Landmark, MessageCircle, Graduatio
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import FounderDashboard from './components/FounderDashboard'
 import PracticeLab from './components/PracticeLab'
+import OfflineHub from './components/OfflineHub'
 
 const nav = [
   ['Home','home'],['The Clarion Journal','journal'],['Case Files','case-files'],['World Affairs','world-affairs'],
-  ['Moot Court','moot-court'],['The Practice Lab','practice-lab'],['Discussion Forum','forum'],['The Juris Guide','juris-guide'],['Know Your Rights','rights'],['About Us','about']
+  ['Moot Court','moot-court'],['The Practice Lab','practice-lab'],['Case Drops','case-drops'],['Discussion Forum','forum'],['Contributor Portfolios','portfolios'],['The Juris Guide','juris-guide'],['Know Your Rights','rights'],['About Us','about']
 ]
 const sections = [
   {title:'The Clarion Journal',tag:'RESEARCH & PERSPECTIVE',desc:'Thoughtful writing on law, justice, policy and the institutions that shape our world.',icon:BookOpen,page:'journal'},
@@ -14,6 +15,8 @@ const sections = [
   {title:'World Affairs',tag:'THE WORLD, IN CONTEXT',desc:'Current affairs explained with context, reliable sources and room for critical thought.',icon:Globe2,page:'world-affairs'},
   {title:'Moot Court',tag:'LEARN BY ADVOCATING',desc:'Explore fictional legal problems, prepare both sides and practise structured argument.',icon:Gavel,page:'moot-court'},
   {title:'The Practice Lab',tag:'LAW IN PRACTICE',desc:'Explore simulations, practitioner insights, community projects and student portfolios.',icon:BriefcaseBusiness,page:'practice-lab'},
+  {title:'Case Drops',tag:'FICTIONAL CASE CHALLENGES',desc:'Work through fictional briefs, identify issues and build research notes.',icon:Scale,page:'case-drops'},
+  {title:'Contributor Portfolios',tag:'DOCUMENT YOUR WORK',desc:'Create a private draft portfolio of research, projects and learning.',icon:FileText,page:'portfolios'},
   {title:'Discussion Forum',tag:'IDEAS IN DIALOGUE',desc:'A moderated space for members to discuss law, public policy and society respectfully.',icon:MessageCircle,page:'forum'},
   {title:'The Juris Guide',tag:'YOUR FIRST STEPS IN LAW',desc:'Explore legal education, pathways, entrance exams, opportunities and essential skills.',icon:GraduationCap,page:'juris-guide'},
 ]
@@ -28,6 +31,8 @@ const pageCopy = {
   'world-affairs':['World Affairs','A developing knowledge desk for current affairs, governance, diplomacy, policy, science, environment and society.'],
   'moot-court':['Moot Court','A learning space for simulated legal problems, structured arguments and constructive feedback.'],
   'practice-lab':['The Practice Lab','Practical learning, practitioner perspectives and student work beyond the classroom.'],
+  'case-drops':['Case Drops','Fictional case briefs for research, issue-spotting and structured writing.'],
+  portfolios:['Contributor Portfolios','A private space to organise research, projects and skills.'],
   forum:['Discussion Forum','A respectful, source-aware space for members to exchange ideas and ask thoughtful questions.'],
   'juris-guide':['The Juris Guide','A starting point for students exploring law as a subject and a future pathway.'],
   rights:['Know Your Rights','Accessible educational explainers on legal rights, institutions and civic awareness.'],
@@ -157,7 +162,7 @@ function App() {
         <section className="section-wrap"><div className="section-heading"><div><div className="eyebrow">EXPLORE CLARION</div><h2>Where curiosity meets <em>the law.</em></h2></div><p>Explore our work, learn at your own pace and find a place to contribute.</p></div><div className="feature-grid">{sections.map((s,i)=><button className="feature-card" key={s.page} onClick={()=>go(s.page)}><div className="feature-top"><span className="feature-icon"><s.icon size={21}/></span><span className="feature-index">0{i+1}</span></div><span className="card-tag">{s.tag}</span><h3>{s.title}</h3><p>{s.desc}</p><span className="card-link">Explore section <ArrowRight size={15}/></span></button>)}</div></section>
         <section className="journal-band"><div><div className="eyebrow light">A PLACE FOR IDEAS</div><h2>Read closely.<br/><em>Think critically.</em></h2><p>The Clarion Journal brings together student perspectives, accessible legal explainers and research-led writing.</p><button className="light-btn" onClick={()=>go('journal')}>Visit the Journal <ArrowRight size={16}/></button></div><div className="journal-quote"><span>“</span><p>Clarity in thought.<br/>Integrity in justice.</p><small>THE CLARION PRINCIPLE</small></div></section>
         <section className="section-wrap latest"><div className="section-heading"><div><div className="eyebrow">START EXPLORING</div><h2>Ideas worth <em>your time.</em></h2></div><button className="outline-btn" onClick={()=>go('journal')}>View all writing <ArrowRight size={15}/></button></div><div className="article-grid">{demoArticles.map((a,i)=><article className="article-card" key={a.title}><div className="article-meta">{a.section.replace('-',' ').toUpperCase()} <span>0{i+1}</span></div><h3>{a.title}</h3><p>{a.summary}</p><button onClick={()=>go(a.section)}>Read overview <ArrowRight size={14}/></button></article>)}</div></section>
-      </> : <section className="page-wrap">
+      </> : ['case-drops','moot-court','forum','juris-guide','rights','portfolios'].includes(page) ? <section className="page-wrap"><div className="page-hero"><div className="eyebrow"><span/> CLARION / {page.toUpperCase().replaceAll('-',' ')}</div><h1>{pageCopy[page]?.[0] || 'Explore Clarion'}</h1><p>{pageCopy[page]?.[1]}</p></div><OfflineHub page={page} onNotice={setNotice}/></section> : <section className="page-wrap">
         <div className="page-hero"><div className="eyebrow"><span/> CLARION / {page.toUpperCase().replaceAll('-',' ')}</div><h1>{pageCopy[page]?.[0] || 'Explore Clarion'}</h1><p>{pageCopy[page]?.[1]}</p></div>
         {page==='about' ? <div className="about-content"><div><span className="card-tag">OUR IDENTITY</span><h2>Curiosity, guided by <em>integrity.</em></h2><p>Clarion Legal Society is an independent, student-led organisation founded by three students with a profound interest in law, justice and society. We aim to make legal knowledge accessible and create opportunities for young people to explore the law through research, discussion and responsible publication.</p><p>Our work is educational. Clarion is not a law firm or legal consultancy and does not provide legal advice.</p></div><div className="values-list">{['Intellectual curiosity','Integrity and accountability','Accessibility of legal knowledge','Collaboration and respectful dialogue','Justice and civic awareness'].map((v,i)=><div key={v}><span>0{i+1}</span>{v}</div>)}</div></div>
         : page==='practice-lab' ? <PracticeLab/> : page==='moot-court' ? <><div className="info-panel"><Gavel size={28}/><h2>Learn the craft of legal argument.</h2><p>Read the fictional case problem, identify the legal issues and prepare arguments for either side. These are educational simulations, not actual legal proceedings.</p></div><div className="moot-grid">{mootCases.map(c=><article className="moot-card" key={c.id}><span className="card-tag">EDUCATIONAL SIMULATION</span><h3>{c.title}</h3><p>{c.summary}</p><details><summary>Read the case problem</summary><p>{c.problem}</p></details><button className="primary-btn" onClick={()=>{setSelectedMootCase(c.id);setDraftTitle('petitioner');setDraftBody('');setShowSubmit(true)}}>Submit an argument <ArrowRight size={15}/></button></article>)}</div>{mootCases.length===0&&<div className="empty-state"><Gavel size={27}/><h3>Case problems are being prepared.</h3><p>Educational simulations will appear here when published.</p></div>}</>
