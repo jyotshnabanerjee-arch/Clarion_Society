@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, BookOpen, Scale, Globe2, Landmark, MessageCircle, GraduationCap, Search, Menu, X, ChevronRight, Feather, ShieldCheck, LogIn, LogOut, Send, FileText, Gavel, Compass, Mail, Sparkles, BriefcaseBusiness } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowRight, BookOpen, Scale, Globe2, MessageCircle, GraduationCap, Search, Menu, X, ChevronRight, Feather, ShieldCheck, LogIn, LogOut, Send, FileText, Gavel, Mail, BriefcaseBusiness, ExternalLink } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
+import { validateContactPayload } from './lib/validation.js'
 import FounderDashboard from './components/FounderDashboard'
 import PracticeLab from './components/PracticeLab'
 import OfflineHub from './components/OfflineHub'
@@ -10,13 +11,13 @@ import ClarionLibrary from './components/ClarionLibrary'
 
 const nav = [
   ['Home','home'],['The Clarion Journal','journal'],['The Clarion Library','library'],['Case Files','case-files'],['World Affairs','world-affairs'],
-  ['Moot Court','moot-court'],['The Practice Lab','practice-lab'],['Discussion Forum','forum'],['Case Drops','case-drops'],['Contributor Portfolios','portfolios'],['The Juris Guide','juris-guide'],['Know Your Rights','rights'],['About Us','about']
+  ['Moot Court','moot-court'],['The Practice Lab','practice-lab'],['Discussion Forum','forum'],['Case Drops','case-drops'],['Contributor Portfolios','portfolios'],['The Juris Guide','juris-guide'],['Know Your Rights','rights'],['Our Organisation','organisation'],['Contact','contact'],['About Us','about']
 ]
 const navGroups = [
   { label: 'Explore', items: [['The Clarion Journal','journal'],['The Clarion Library','library'],['Case Files','case-files'],['World Affairs','world-affairs'],['Know Your Rights','rights']] },
   { label: 'Learn', items: [['Moot Court','moot-court'],['The Practice Lab','practice-lab'],['Case Drops','case-drops'],['The Juris Guide','juris-guide']] },
   { label: 'Community', items: [['Discussion Forum','forum'],['Community Projects','community'],['Contributor Portfolios','portfolios'],['My Profile','member-profile']] },
-  { label: 'About', items: [['About Us','about']] }
+  { label: 'About', items: [['About Us','about'],['Our Organisation','organisation'],['Contact','contact']] }
 ]
 const sections = [
   {title:'The Clarion Journal',tag:'RESEARCH & PERSPECTIVE',desc:'Thoughtful writing on law, justice, policy and the institutions that shape our world.',icon:BookOpen,page:'journal'},
@@ -29,6 +30,7 @@ const sections = [
   {title:'Contributor Portfolios',tag:'DOCUMENT YOUR WORK',desc:'Create a private draft portfolio of research, projects and learning.',icon:FileText,page:'portfolios'},
   {title:'Discussion Forum',tag:'IDEAS IN DIALOGUE',desc:'A moderated space for members to discuss law, public policy and society respectfully.',icon:MessageCircle,page:'forum'},
   {title:'The Juris Guide',tag:'YOUR FIRST STEPS IN LAW',desc:'Explore legal education, pathways, entrance exams, opportunities and essential skills.',icon:GraduationCap,page:'juris-guide'},
+  {title:'Know Your Rights',tag:'LAW IN EVERYDAY LIFE',desc:'Accessible educational explainers on legal rights, institutions and civic awareness.',icon:ShieldCheck,page:'rights'},
 ]
 const pageCopy = {
   journal:['The Clarion Journal','Ideas deserve careful research, clear writing and responsible publication.'],
@@ -43,6 +45,8 @@ const pageCopy = {
   'juris-guide':['The Juris Guide','A starting point for students exploring law as a subject and a future pathway.'],
   rights:['Know Your Rights','Accessible educational explainers on legal rights, institutions and civic awareness.'],
   about:['About Clarion','Clarity in thought. Integrity in justice.'],
+  organisation:['Our Organisation','Meet the founding structure and understand how Clarion is organised.'],
+  contact:['Contact Clarion','Send a general enquiry, collaboration idea or question to the founding team.'],
   community:['Community','Ideas grow through participation.'],
   'member-profile':['Member profile','Choose what you would like the Clarion community to see.'],
   'admin-console':['Administration','A focused workspace for authorised Clarion administrators.']
@@ -61,21 +65,36 @@ function App() {
   const [displayName,setDisplayName] = useState('')
   const [notice,setNotice] = useState('')
   const [articles,setArticles] = useState([])
+  const [selectedArticle,setSelectedArticle] = useState(null)
   const [forumPosts,setForumPosts] = useState([])
   const [mootCases,setMootCases] = useState([])
   const [selectedMootCase,setSelectedMootCase] = useState(null)
   const [showSubmit,setShowSubmit] = useState(false)
   const [draftTitle,setDraftTitle] = useState('')
   const [draftBody,setDraftBody] = useState('')
+  const [contactName,setContactName] = useState('')
   const [contactEmail,setContactEmail] = useState('')
+  const [contactSubject,setContactSubject] = useState('')
   const [contactMessage,setContactMessage] = useState('')
   const [busy,setBusy] = useState(false)
 
   useEffect(() => {
     if (!supabase) return
-    supabase.auth.getSession().then(({data}) => setUser(data.session?.user ?? null))
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,session) => setUser(session?.user ?? null))
-    return () => subscription.unsubscribe()
+    let active = true
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,session) => {
+      if (active) setUser(session?.user ?? null)
+    })
+    supabase.auth.getSession()
+      .then(({data,error}) => {
+        if (active && !error) setUser(data.session?.user ?? null)
+      })
+      .catch(() => {
+        if (active) setNotice('Your session could not be checked. Please try signing in again.')
+      })
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
   }, [])
 
   useEffect(() => {
@@ -91,8 +110,56 @@ function App() {
   }, [user])
 
   useEffect(() => {
+    if (!selectedArticle) return
+    const closeOnEscape = event => { if (event.key === 'Escape') setSelectedArticle(null) }
+    window.addEventListener('keydown', closeOnEscape)
+    document.querySelector('.article-reader-close')?.focus()
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [selectedArticle])
+
+  useEffect(() => {
+    const root = document.querySelector('main')
+    if (!root) return
+    document.documentElement.classList.add('motion-ready')
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    const elements = new Set()
+    const reveal = (element) => {
+      if (!(element instanceof Element)) return
+      if (element.matches('[data-reveal]')) elements.add(element)
+      element.querySelectorAll?.('[data-reveal]').forEach(child => elements.add(child))
+      elements.forEach(node => {
+        if (node.dataset.motionObserved) return
+        if (reduceMotion || !('IntersectionObserver' in window)) {
+          node.classList.add('is-visible')
+          return
+        }
+        node.dataset.motionObserved = 'true'
+        observer.observe(node)
+      })
+    }
+    const observer = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible')
+          observer.unobserve(entry.target)
+        }
+      })
+    }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' }) : null
+    reveal(root)
+    const mutations = new MutationObserver(records => {
+      records.forEach(record => record.addedNodes.forEach(reveal))
+    })
+    mutations.observe(root, { childList: true, subtree: true })
+    return () => {
+      mutations.disconnect()
+      observer?.disconnect()
+    }
+  }, [page])
+
+  useEffect(() => {
     let active = true
     setArticles([])
+    setSelectedArticle(null)
     setMootCases([])
     setForumPosts([])
     if (!supabase) return () => { active = false }
@@ -102,7 +169,7 @@ function App() {
         if (['journal','case-files','world-affairs','rights','juris-guide'].includes(page)) {
           const section = page === 'rights' ? 'know-your-rights' : page === 'juris-guide' ? 'juris-guide' : page
           const {data,error} = await supabase.from('articles')
-            .select('id,title,summary,section,published_at,slug')
+            .select('id,title,summary,body,sources,jurisdiction,last_checked_at,section,published_at,slug')
             .eq('section',section).eq('status','published')
             .order('published_at',{ascending:false})
           if (error) throw error
@@ -111,7 +178,7 @@ function App() {
 
         if (page === 'moot-court') {
           const {data,error} = await supabase.from('moot_cases')
-            .select('id,title,summary,problem,jurisdiction')
+            .select('id,title,summary,problem,jurisdiction,sources,last_checked_at')
             .eq('status','published').order('created_at',{ascending:false})
           if (error) throw error
           if (active) setMootCases(data || [])
@@ -124,7 +191,7 @@ function App() {
           if (error) throw error
           if (active) setForumPosts(data || [])
         }
-      } catch (error) {
+      } catch {
         if (active) setNotice('This section could not be loaded. Please refresh and try again.')
       }
     }
@@ -133,8 +200,7 @@ function App() {
     return () => { active = false }
   }, [page])
 
-  const filteredNav = useMemo(() => nav.filter(([label]) => label.toLowerCase().includes(search.toLowerCase())),[search])
-  const go = (target) => { setPage(target); setMobileOpen(false); setSearch(''); window.scrollTo({top:0,behavior:'smooth'}) }
+  const go = (target) => { setPage(target); setMobileOpen(false); setSearch(''); window.scrollTo({top:0,behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth'}) }
 
   async function authenticate(e) {
     e.preventDefault()
@@ -143,7 +209,7 @@ function App() {
     setNotice('')
     try {
       const result = authMode === 'signup'
-        ? await supabase.auth.signUp({email:authEmail,password:authPassword,options:{data:{display_name:displayName || 'Clarion Member'}}})
+        ? await supabase.auth.signUp({email:authEmail,password:authPassword,options:{data:{display_name:displayName || 'Clarion Member'},emailRedirectTo:new URL(import.meta.env.BASE_URL,window.location.origin).toString()}})
         : await supabase.auth.signInWithPassword({email:authEmail,password:authPassword})
       if (result.error) setNotice(result.error.message)
       else {
@@ -173,7 +239,7 @@ function App() {
     if (!supabase) return
     setBusy(true)
     try {
-      const {error} = await supabase.from('submissions').insert({author_id:user.id,title:draftTitle,content:draftBody,section:page==='juris-guide'?'juris-guide':page==='case-files'||page==='moot-court'?'case-files':page==='world-affairs'?'world-affairs':'journal'})
+      const {error} = await supabase.from('submissions').insert({author_id:user.id,title:draftTitle,content:draftBody,section:page==='juris-guide'?'juris-guide':page==='rights'?'know-your-rights':page==='case-files'||page==='moot-court'?'case-files':page==='world-affairs'?'world-affairs':'journal'})
       if (error) throw error
       setNotice('Your submission has been sent for review.')
       setDraftTitle('')
@@ -239,12 +305,33 @@ function App() {
   async function sendContact(e) {
     e.preventDefault()
     if (!supabase) { setNotice('Contact form will be available once Supabase is configured.'); return }
+    const payload = {
+      name: contactName.trim(),
+      email: contactEmail.trim().toLowerCase(),
+      subject: contactSubject.trim(),
+      message: contactMessage.trim(),
+      website: String(new FormData(e.currentTarget).get('website') || '').trim()
+    }
+    const validationError = validateContactPayload(payload)
+    if (validationError) {
+      setNotice(validationError)
+      return
+    }
     setBusy(true)
     try {
-      const {error} = await supabase.from('contact_messages').insert({name:'Website visitor',email:contactEmail,subject:'Website enquiry',message:contactMessage})
-      if (error) throw error
+      const {error} = await supabase.functions.invoke('contact-message', { body: payload })
+      if (error) {
+        let message = error.message || 'The contact service could not accept your message.'
+        if (error.context && typeof error.context.json === 'function') {
+          const details = await error.context.json().catch(() => null)
+          if (details?.error) message = details.error
+        }
+        throw new Error(message)
+      }
       setNotice('Your message has been sent. Thank you.')
+      setContactName('')
       setContactEmail('')
+      setContactSubject('')
       setContactMessage('')
     } catch (error) {
       setNotice(error?.message || 'Your message could not be sent. Please try again.')
@@ -254,7 +341,8 @@ function App() {
   }
 
   const currentArticles = articles.filter(a => (a.title+' '+(a.summary||'')).toLowerCase().includes(search.toLowerCase()))
-  const isMemberPage = ['forum','moot-court'].includes(page)
+
+  const contactPanel = <div className="contact-panel" data-reveal><div><Mail size={24}/><h3>Get in touch</h3><p>Questions, collaboration ideas or general enquiries are welcome.</p></div><form onSubmit={sendContact}><input required maxLength={100} aria-label="Your name or preferred name" value={contactName} onChange={e=>setContactName(e.target.value)} placeholder="Your name or preferred name"/><input type="email" required maxLength={254} aria-label="Your email address" value={contactEmail} onChange={e=>setContactEmail(e.target.value)} placeholder="Your email address"/><input required minLength={3} maxLength={140} aria-label="Subject" value={contactSubject} onChange={e=>setContactSubject(e.target.value)} placeholder="Subject"/><textarea required minLength={10} maxLength={3000} aria-label="Your message" rows="4" value={contactMessage} onChange={e=>setContactMessage(e.target.value)} placeholder="Your message"/><input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="contact-honeypot" /><small>Please do not include confidential legal documents or sensitive personal information.</small><button className="primary-btn" disabled={busy}>Send message <ArrowRight size={15}/></button></form></div>
 
   return <div className="app-shell">
     <div className="topline"><span>AN INDEPENDENT, STUDENT-LED LEGAL RESEARCH & AWARENESS ORGANISATION</span><span className="topline-right">EST. 2026 <i /> INDIA</span></div>
@@ -270,28 +358,52 @@ function App() {
       </div>
     </header>
     {mobileOpen && <div className="mobile-nav">{navGroups.map(group=><details key={group.label} open={group.items.some(([,id])=>id===page)}><summary>{group.label}<ChevronRight size={14}/></summary>{group.items.map(([label,id])=><button key={id} onClick={e=>{go(id);e.currentTarget.closest('details')?.removeAttribute('open')}}>{label}<ChevronRight size={14}/></button>)}</details>)}</div>}
-    <main>
-      {page==='founder-dashboard' ? <FounderDashboard supabase={supabase} user={user} profile={profile}/> : page==='admin-console' ? <section className="page-wrap"><div className="page-hero"><div className="eyebrow"><span/> CLARION / ADMINISTRATION</div><h1>Administration</h1><p>A focused workspace for authorised Clarion administrators.</p></div><AdminConsole supabase={supabase} user={user} profile={profile} onNotice={setNotice}/></section> : page==='community' ? <section className="page-wrap"><div className="page-hero"><div className="eyebrow"><span/> CLARION / COMMUNITY</div><h1>Community</h1><p>Projects, announcements and ways to contribute.</p></div><CommunityHub supabase={supabase} user={user} profile={profile} onNotice={setNotice} onSignIn={()=>{setAuthMode('signin');setAuthOpen(true)}}/></section> : page==='member-profile' ? <section className="page-wrap"><div className="page-hero"><div className="eyebrow"><span/> CLARION / MEMBER SPACE</div><h1>My profile</h1><p>Manage your member card and visibility.</p></div><CommunityHub mode="profile" supabase={supabase} user={user} profile={profile} onNotice={setNotice} onSignIn={()=>{setAuthMode('signin');setAuthOpen(true)}}/></section> : page==='library' ? <section className="page-wrap"><div className="page-hero"><div className="eyebrow"><span/> CLARION / RESEARCH LIBRARY</div><h1>The Clarion Library</h1><p>Browse, search and access research resources uploaded directly by authorised Clarion editors.</p></div><ClarionLibrary supabase={supabase} user={user} profile={profile} onNotice={setNotice} onSignIn={()=>{setAuthMode('signin');setAuthOpen(true)}}/></section> : page==='home' ? <>
+    <main key={page} className="page-transition">
+      {page==='founder-dashboard' ? <FounderDashboard supabase={supabase} user={user} profile={profile}/> : page==='admin-console' ? <section className="page-wrap"><div className="page-hero" data-reveal><div className="eyebrow"><span/> CLARION / ADMINISTRATION</div><h1>Administration</h1><p>A focused workspace for authorised Clarion administrators.</p></div><AdminConsole supabase={supabase} user={user} profile={profile} onNotice={setNotice}/></section> : page==='community' ? <section className="page-wrap"><div className="page-hero" data-reveal><div className="eyebrow"><span/> CLARION / COMMUNITY</div><h1>Community</h1><p>Projects, announcements and ways to contribute.</p></div><CommunityHub supabase={supabase} user={user} profile={profile} onNotice={setNotice} onSignIn={()=>{setAuthMode('signin');setAuthOpen(true)}}/></section> : page==='member-profile' ? <section className="page-wrap"><div className="page-hero" data-reveal><div className="eyebrow"><span/> CLARION / MEMBER SPACE</div><h1>My profile</h1><p>Manage your member card and visibility.</p></div><CommunityHub mode="profile" supabase={supabase} user={user} profile={profile} onNotice={setNotice} onSignIn={()=>{setAuthMode('signin');setAuthOpen(true)}}/></section> : page==='library' ? <section className="page-wrap"><div className="page-hero" data-reveal><div className="eyebrow"><span/> CLARION / RESEARCH LIBRARY</div><h1>The Clarion Library</h1><p>Browse, search and access research resources uploaded directly by authorised Clarion editors.</p></div><ClarionLibrary supabase={supabase} user={user} profile={profile} onNotice={setNotice} onSignIn={()=>{setAuthMode('signin');setAuthOpen(true)}}/></section> : page==='home' ? <>
         <section className="hero">
-          <div className="hero-copy"><div className="eyebrow"><span/> A STUDENT-LED INITIATIVE</div><h1>Law begins with<br/><em>understanding.</em></h1><p className="hero-lead">A space to question, research and engage with the ideas that shape law, justice and society.</p><div className="hero-buttons"><button className="primary-btn" onClick={()=>go('about')}>Discover Clarion <ArrowRight size={17}/></button><button className="text-btn" onClick={()=>go('journal')}>Explore our journal <ChevronRight size={16}/></button></div><div className="hero-note"><ShieldCheck size={17}/> Independent learning. Responsible dialogue. Shared curiosity.</div></div>
-          <div className="hero-art"><div className="art-ring ring-one"/><div className="art-ring ring-two"/><div className="art-center"><Scale size={72} strokeWidth={1}/><span>CLARION</span><small>CLARITY · INTEGRITY · JUSTICE</small></div><div className="art-caption">THE PURSUIT OF<br/>A CLEARER PERSPECTIVE</div><div className="art-number">01 <span>/ 06</span></div></div>
+          <div className="hero-copy" data-reveal><div className="eyebrow"><span/> A STUDENT-LED INITIATIVE</div><h1>Law begins with<br/><em>understanding.</em></h1><p className="hero-lead">A space to question, research and engage with the ideas that shape law, justice and society.</p><div className="hero-buttons"><button className="primary-btn" onClick={()=>go('about')}>Discover Clarion <ArrowRight size={17}/></button><button className="text-btn" onClick={()=>go('journal')}>Explore our journal <ChevronRight size={16}/></button></div><div className="hero-note"><ShieldCheck size={17}/> Independent learning. Responsible dialogue. Shared curiosity.</div></div>
+          <div className="hero-art" data-reveal style={{'--reveal-delay':'120ms'}}><div className="art-ring ring-one"/><div className="art-ring ring-two"/><div className="art-center"><Scale size={72} strokeWidth={1}/><span>CLARION</span><small>CLARITY · INTEGRITY · JUSTICE</small></div><div className="art-caption">THE PURSUIT OF<br/>A CLEARER PERSPECTIVE</div><div className="art-number">01 <span>/ 06</span></div></div>
         </section>
-        <section className="intro-strip"><span className="strip-label">OUR PURPOSE</span><p>Making legal knowledge more accessible while encouraging young people to think independently, write responsibly and participate meaningfully.</p><button onClick={()=>go('about')}>Our founding idea <ArrowRight size={15}/></button></section>
-        <section className="section-wrap"><div className="section-heading"><div><div className="eyebrow">EXPLORE CLARION</div><h2>Where curiosity meets <em>the law.</em></h2></div><p>Explore our work, learn at your own pace and find a place to contribute.</p></div><div className="feature-grid">{sections.map((s,i)=><button className="feature-card" key={s.page} onClick={()=>go(s.page)}><div className="feature-top"><span className="feature-icon"><s.icon size={21}/></span><span className="feature-index">0{i+1}</span></div><span className="card-tag">{s.tag}</span><h3>{s.title}</h3><p>{s.desc}</p><span className="card-link">Explore section <ArrowRight size={15}/></span></button>)}</div></section>
-        <section className="journal-band"><div><div className="eyebrow light">A PLACE FOR IDEAS</div><h2>Read closely.<br/><em>Think critically.</em></h2><p>The Clarion Journal brings together student perspectives, accessible legal explainers and research-led writing.</p><button className="light-btn" onClick={()=>go('journal')}>Visit the Journal <ArrowRight size={16}/></button></div><div className="journal-quote"><span>“</span><p>Clarity in thought.<br/>Integrity in justice.</p><small>THE CLARION PRINCIPLE</small></div></section>
-        <section className="section-wrap latest"><div className="section-heading"><div><div className="eyebrow">START EXPLORING</div><h2>Ideas worth <em>your time.</em></h2></div><button className="outline-btn" onClick={()=>go('journal')}>View all writing <ArrowRight size={15}/></button></div><div className="empty-state"><BookOpen size={27}/><h3>No publications yet.</h3><p>Published Clarion writing will appear here once your editors add and approve content.</p></div></section>
-      </> : ['case-drops','juris-guide','rights','portfolios'].includes(page) ? <section className="page-wrap"><div className="page-hero"><div className="eyebrow"><span/> CLARION / {page.toUpperCase().replaceAll('-',' ')}</div><h1>{pageCopy[page]?.[0] || 'Explore Clarion'}</h1><p>{pageCopy[page]?.[1]}</p></div><OfflineHub page={page} onNotice={setNotice} supabase={supabase} user={user}/></section> : <section className="page-wrap">
-        <div className="page-hero"><div className="eyebrow"><span/> CLARION / {page.toUpperCase().replaceAll('-',' ')}</div><h1>{pageCopy[page]?.[0] || 'Explore Clarion'}</h1><p>{pageCopy[page]?.[1]}</p></div>
-        {page==='about' ? <div className="about-content"><div><span className="card-tag">OUR IDENTITY</span><h2>Curiosity, guided by <em>integrity.</em></h2><p>Clarion Legal Society is an independent, student-led organisation founded by three students with a profound interest in law, justice and society. We aim to make legal knowledge accessible and create opportunities for young people to explore the law through research, discussion and responsible publication.</p><p>Our work is educational. Clarion is not a law firm or legal consultancy and does not provide legal advice.</p></div><div className="values-list">{['Intellectual curiosity','Integrity and accountability','Accessibility of legal knowledge','Collaboration and respectful dialogue','Justice and civic awareness'].map((v,i)=><div key={v}><span>0{i+1}</span>{v}</div>)}</div></div>
-        : page==='practice-lab' ? <PracticeLab/> : page==='moot-court' ? <><div className="info-panel"><Gavel size={28}/><h2>Learn the craft of legal argument.</h2><p>Read the fictional case problem, identify the legal issues and prepare arguments for either side. These are educational simulations, not actual legal proceedings.</p></div><div className="moot-grid">{mootCases.map(c=><article className="moot-card" key={c.id}><span className="card-tag">EDUCATIONAL SIMULATION</span><h3>{c.title}</h3><p>{c.summary}</p><details><summary>Read the case problem</summary><p>{c.problem}</p></details><button className="primary-btn" onClick={()=>{setSelectedMootCase(c.id);setDraftTitle('petitioner');setDraftBody('');setShowSubmit(true)}}>Submit an argument <ArrowRight size={15}/></button></article>)}</div>{mootCases.length===0&&<div className="empty-state"><Gavel size={27}/><h3>Case problems are being prepared.</h3><p>Educational simulations will appear here when published.</p></div>}</>
-        : page==='forum' ? <><div className="toolbar"><span>{forumPosts.length} discussions</span><button className="primary-btn" onClick={()=>setShowSubmit(true)}><MessageCircle size={16}/> Start a discussion</button></div>{forumPosts.length ? <div className="discussion-list">{forumPosts.map(p=><article key={p.id}><span className="card-tag">{p.topic}</span><h3>{p.title}</h3><p>{p.body}</p><small>{new Date(p.created_at).toLocaleDateString()}</small><button className="report-link" onClick={()=>reportForumPost(p.id)}>Report to moderators</button></article>)}</div> : <div className="empty-state"><MessageCircle size={27}/><h3>The conversation starts here.</h3><p>Discussion threads will appear here. Anyone can read public discussions; registered members can contribute.</p></div>}</>
-        : page==='juris-guide' ? <div className="empty-state"><GraduationCap size={27}/><h3>The Juris Guide is ready for its first upload.</h3><p>Learning modules and pathway resources will appear here once the Clarion team adds and approves them.</p></div>
-        : page==='rights' ? <div className="info-panel"><ShieldCheck size={28}/><h2>Know the principles. Find reliable sources.</h2><p>Educational explainers will introduce constitutional principles, fundamental rights, legal institutions and ways to locate official information. Content is general education, not personal legal advice.</p></div>
-        : <><div className="toolbar"><label className="search-field"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search this section"/></label>{user && <button className="primary-btn" onClick={()=>setShowSubmit(true)}><Feather size={16}/> Submit your work</button>}</div>{currentArticles.length ? <div className="article-list">{currentArticles.map((a,i)=><article className="article-row" key={a.id||a.title}><span className="article-count">{String(i+1).padStart(2,'0')}</span><div><span className="card-tag">{a.section?.replaceAll('-',' ')}</span><h3>{a.title}</h3><p>{a.summary}</p></div><span className="article-date">{a.published_at && !Number.isNaN(Date.parse(a.published_at)) ? new Date(a.published_at).toLocaleDateString() : ''}</span></article>)}</div> : <div className="empty-state"><BookOpen size={27}/><h3>No publications yet.</h3><p>Content will appear here after it has been uploaded and approved by the Clarion editorial team.</p></div>}<p className="public-note">Public reading is open to everyone. Registered members can submit original work for editorial review.</p></>}
-        {showSubmit && <form className="submit-panel" onSubmit={page==='forum'?postForum:page==='moot-court'?submitMoot:submitWork}><div className="panel-head"><h3>{page==='forum'?'Start a discussion':page==='moot-court'?'Submit your Moot Court argument':'Submit work for review'}</h3><button type="button" onClick={()=>setShowSubmit(false)}><X size={18}/></button></div>{page==='moot-court'?<select required value={draftTitle} onChange={e=>setDraftTitle(e.target.value)}><option value="petitioner">Petitioner</option><option value="respondent">Respondent</option><option value="judge">Judge / Bench notes</option></select>:<input required value={draftTitle} onChange={e=>setDraftTitle(e.target.value)} placeholder="Title"/>}<textarea required rows="5" value={draftBody} onChange={e=>setDraftBody(e.target.value)} placeholder={page==='forum'?'Write your discussion post…':page==='moot-court'?'Write your arguments, issues and proposed remedy…':'Write or paste your submission…'}/><button className="primary-btn" disabled={busy}>{busy?'Sending…':'Send for review'} <Send size={15}/></button></form>}
-        {page==='about' && <div className="founders-note"><span className="card-tag">FOUNDING TEAM</span><h3>Three students. One shared purpose.</h3><p>Clarion is being established by three student founders. The organisation’s formal titles and areas of responsibility will be confirmed by the founding team.</p></div>}
-        {page==='about' && <div className="contact-panel"><div><Mail size={24}/><h3>Get in touch</h3><p>Questions, collaboration ideas or general enquiries are welcome.</p></div><form onSubmit={sendContact}><input type="email" required value={contactEmail} onChange={e=>setContactEmail(e.target.value)} placeholder="Your email address"/><textarea required rows="3" value={contactMessage} onChange={e=>setContactMessage(e.target.value)} placeholder="Your message"/><button className="primary-btn" disabled={busy}>Send message <ArrowRight size={15}/></button></form></div>}
+        <section className="intro-strip" data-reveal><span className="strip-label">OUR PURPOSE</span><p>Making legal knowledge more accessible while encouraging young people to think independently, write responsibly and participate meaningfully.</p><button onClick={()=>go('about')}>Our founding idea <ArrowRight size={15}/></button></section>
+        <section className="section-wrap"><div className="section-heading" data-reveal><div><div className="eyebrow">EXPLORE CLARION</div><h2>Where curiosity meets <em>the law.</em></h2></div><p>Explore our work, learn at your own pace and find a place to contribute.</p></div><div className="feature-grid">{sections.map((s,i)=><button className="feature-card" data-reveal style={{'--reveal-delay':`${(i%4)*70}ms`}} key={s.page} onClick={()=>go(s.page)}><div className="feature-top"><span className="feature-icon"><s.icon size={21}/></span><span className="feature-index">0{i+1}</span></div><span className="card-tag">{s.tag}</span><h3>{s.title}</h3><p>{s.desc}</p><span className="card-link">Explore section <ArrowRight size={15}/></span></button>)}</div></section>
+        <section className="journal-band" data-reveal><div><div className="eyebrow light">A PLACE FOR IDEAS</div><h2>Read closely.<br/><em>Think critically.</em></h2><p>The Clarion Journal brings together student perspectives, accessible legal explainers and research-led writing.</p><button className="light-btn" onClick={()=>go('journal')}>Visit the Journal <ArrowRight size={16}/></button></div><div className="journal-quote"><span>“</span><p>Clarity in thought.<br/>Integrity in justice.</p><small>THE CLARION PRINCIPLE</small></div></section>
+        <section className="section-wrap latest" data-reveal><div className="section-heading"><div><div className="eyebrow">START EXPLORING</div><h2>Ideas worth <em>your time.</em></h2></div><button className="outline-btn" onClick={()=>go('journal')}>View all writing <ArrowRight size={15}/></button></div><div className="empty-state" data-reveal><BookOpen size={27}/><h3>No publications yet.</h3><p>Published Clarion writing will appear here once your editors add and approve content.</p></div></section>
+      </> : (['case-drops','portfolios'].includes(page) || (['rights','juris-guide'].includes(page) && articles.length===0)) ? <section className="page-wrap"><div className="page-hero" data-reveal><div className="eyebrow"><span/> CLARION / {page.toUpperCase().replaceAll('-',' ')}</div><h1>{pageCopy[page]?.[0] || 'Explore Clarion'}</h1><p>{pageCopy[page]?.[1]}</p></div><OfflineHub page={page} onNotice={setNotice} supabase={supabase} user={user}/></section> : <section className="page-wrap">
+        <div className="page-hero" data-reveal><div className="eyebrow"><span/> CLARION / {page.toUpperCase().replaceAll('-',' ')}</div><h1>{pageCopy[page]?.[0] || 'Explore Clarion'}</h1><p>{pageCopy[page]?.[1]}</p></div>
+        {page==='about' ? <div className="about-content" data-reveal><div><span className="card-tag">OUR IDENTITY</span><h2>Curiosity, guided by <em>integrity.</em></h2><p>Clarion Legal Society is an independent, student-led organisation founded by three students with a profound interest in law, justice and society. We aim to make legal knowledge accessible and create opportunities for young people to explore the law through research, discussion and responsible publication.</p><p>Our work is educational. Clarion is not a law firm or legal consultancy and does not provide legal advice.</p></div><div className="values-list">{['Intellectual curiosity','Integrity and accountability','Accessibility of legal knowledge','Collaboration and respectful dialogue','Justice and civic awareness'].map((v,i)=><div key={v}><span>0{i+1}</span>{v}</div>)}</div></div>
+         : page==='organisation' ? <div className="organisation-content" data-reveal>
+          <div className="organisation-intro"><span className="card-tag">FOUNDING STRUCTURE</span><h2>Three founders.<br/><em>One shared standard.</em></h2><p>Clarion is led by three student founders. Names and formal titles will be confirmed by the founding team. Responsibilities are divided to keep research, community and organisational work accountable.</p></div>
+          <div className="organisation-grid">
+            <article className="organisation-card"><span>01</span><h3>Founder One</h3><p>Founder details and formal title to be confirmed.</p><small>ORGANISATION & TECHNOLOGY</small></article>
+            <article className="organisation-card"><span>02</span><h3>Founder Two</h3><p>Founder details and formal title to be confirmed.</p><small>RESEARCH & PUBLICATIONS</small></article>
+            <article className="organisation-card"><span>03</span><h3>Founder Three</h3><p>Founder details and formal title to be confirmed.</p><small>COMMUNITY & STUDENT DEVELOPMENT</small></article>
+          </div>
+          <div className="organisation-principles"><span className="card-tag">ACCOUNTABILITY</span><h3>Publication is a shared responsibility.</h3><p>Articles, Moot Court exercises and Library resources require unanimous approval from all three founders for the current version. Changes create a new version and restart the approval process.</p></div>
+        </div>
+        : page==='contact' ? contactPanel
+: page==='practice-lab' ? <PracticeLab/> : page==='moot-court' ? <><div className="info-panel" data-reveal><Gavel size={28}/><h2>Learn the craft of legal argument.</h2><p>Read the fictional case problem, identify the legal issues and prepare arguments for either side. These are educational simulations, not actual legal proceedings.</p></div><div className="moot-grid">{mootCases.map(c=><article className="moot-card" data-reveal key={c.id}><span className="card-tag">EDUCATIONAL SIMULATION</span><h3>{c.title}</h3><p>{c.summary}</p><small className="moot-meta">{c.jurisdiction} · sources checked {c.last_checked_at || 'date not recorded'}</small><details><summary>Read the case problem</summary><p>{c.problem}</p></details>{!!c.sources?.length && <details><summary>Sources and further reading</summary><ul>{c.sources.map((source,index)=>{const url=typeof source==='string'?source:source?.url;return /^https?:\/\//i.test(url||'')?<li key={index}><a href={url} target="_blank" rel="noopener noreferrer">Source {index+1} <ExternalLink size={12}/></a></li>:null})}</ul></details>}<button className="primary-btn" onClick={()=>{setSelectedMootCase(c.id);setDraftTitle('petitioner');setDraftBody('');setShowSubmit(true)}}>Submit an argument <ArrowRight size={15}/></button></article>)}</div>{mootCases.length===0&&<div className="empty-state"><Gavel size={27}/><h3>Case problems are being prepared.</h3><p>Educational simulations will appear here when published.</p></div>}</>
+        : page==='forum' ? <><div className="toolbar"><span>{forumPosts.length} discussions</span><button className="primary-btn" onClick={()=>setShowSubmit(true)}><MessageCircle size={16}/> Start a discussion</button></div>{forumPosts.length ? <div className="discussion-list">{forumPosts.map(p=><article data-reveal key={p.id}><span className="card-tag">{p.topic}</span><h3>{p.title}</h3><p>{p.body}</p><small>{new Date(p.created_at).toLocaleDateString()}</small><button className="report-link" onClick={()=>reportForumPost(p.id)}>Report to moderators</button></article>)}</div> : <div className="empty-state"><MessageCircle size={27}/><h3>The conversation starts here.</h3><p>Discussion threads will appear here. Anyone can read public discussions; registered members can contribute.</p></div>}</>
+        : <><div className="toolbar"><label className="search-field"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search this section"/></label>{user && <button className="primary-btn" onClick={()=>setShowSubmit(true)}><Feather size={16}/> Submit your work</button>}</div>{currentArticles.length ? <div className="article-list">{currentArticles.map((a,i)=><article className="article-row" data-reveal key={a.id||a.title}><span className="article-count">{String(i+1).padStart(2,'0')}</span><div><span className="card-tag">{a.section?.replaceAll('-',' ')}</span><h3>{a.title}</h3><p>{a.summary}</p>{a.jurisdiction && <small className="article-jurisdiction">{a.jurisdiction}</small>}</div><span className="article-date">{a.published_at && !Number.isNaN(Date.parse(a.published_at)) ? new Date(a.published_at).toLocaleDateString() : ''}</span><button className="article-read" onClick={()=>setSelectedArticle(a)}>Read article <ArrowRight size={14}/></button></article>)}</div> : <div className="empty-state"><BookOpen size={27}/><h3>No publications yet.</h3><p>Content will appear here after it has been uploaded and approved by the Clarion editorial team.</p></div>}<p className="public-note">Public reading is open to everyone. Registered members can submit original work for editorial review.</p></>}
+        {showSubmit && <form className="submit-panel" data-reveal onSubmit={page==='forum'?postForum:page==='moot-court'?submitMoot:submitWork}><div className="panel-head"><h3>{page==='forum'?'Start a discussion':page==='moot-court'?'Submit your Moot Court argument':'Submit work for review'}</h3><button type="button" onClick={()=>setShowSubmit(false)}><X size={18}/></button></div>{page==='moot-court'?<select required value={draftTitle} onChange={e=>setDraftTitle(e.target.value)}><option value="petitioner">Petitioner</option><option value="respondent">Respondent</option><option value="judge">Judge / Bench notes</option></select>:<input required minLength={3} maxLength={page==='forum'?140:160} value={draftTitle} onChange={e=>setDraftTitle(e.target.value)} placeholder="Title"/>}<textarea required minLength={page==='forum'?10:page==='moot-court'?20:20} maxLength={page==='forum'?5000:page==='moot-court'?20000:30000} rows="5" value={draftBody} onChange={e=>setDraftBody(e.target.value)} placeholder={page==='forum'?'Write your discussion post…':page==='moot-court'?'Write your arguments, issues and proposed remedy…':'Write or paste your submission…'}/><button className="primary-btn" disabled={busy}>{busy?'Sending…':'Send for review'} <Send size={15}/></button></form>}
+        {page==='about' && <div className="founders-note" data-reveal><span className="card-tag">FOUNDING TEAM</span><h3>Three students. One shared purpose.</h3><p>Clarion is being established by three student founders. Names and formal titles will be confirmed by the founding team. Responsibilities are currently organised across technology, research and publications, and community and student development.</p></div>}
+        {page==='about' && contactPanel}
       </section>}
+      {selectedArticle && <div className="article-reader-backdrop" onClick={()=>setSelectedArticle(null)}>
+        <article className="article-reader" role="dialog" aria-modal="true" aria-labelledby="article-reader-title" tabIndex="-1" onClick={event=>event.stopPropagation()}>
+          <button className="article-reader-close" aria-label="Close article" onClick={()=>setSelectedArticle(null)}><X size={19}/></button>
+          <span className="card-tag">{selectedArticle.section?.replaceAll('-',' ')}</span>
+          <h2 id="article-reader-title">{selectedArticle.title}</h2>
+          {selectedArticle.published_at && <p className="article-reader-date">Published {new Date(selectedArticle.published_at).toLocaleDateString()}</p>}
+          {(selectedArticle.jurisdiction || selectedArticle.last_checked_at) && <p className="article-reader-meta">{selectedArticle.jurisdiction || 'Jurisdiction not specified'}{selectedArticle.last_checked_at ? ' · Sources last checked '+selectedArticle.last_checked_at : ''}</p>}
+          {selectedArticle.summary && <p className="article-reader-summary">{selectedArticle.summary}</p>}
+          <div className="article-reader-body">{selectedArticle.body}</div>
+          {!!selectedArticle.sources?.length && <details className="article-reader-sources" open>
+            <summary>Sources and further reading ({selectedArticle.sources.length})</summary>
+            <ol>{selectedArticle.sources.map((source,index)=>{const url=typeof source==='string'?source:source?.url;return /^https?:\/\//i.test(url||'')?<li key={index}><a href={url} target="_blank" rel="noopener noreferrer">Source {index+1} <ExternalLink size={13}/></a></li>:null})}</ol>
+          </details>}
+          <p className="article-reader-note">Clarion publishes educational material, not individual legal advice. Verify current law and official sources for your jurisdiction.</p>
+        </article>
+      </div>}
       {notice && <div className="notice" role="status"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={15}/></button></div>}
     </main>
     <footer><div className="footer-main"><div className="footer-brand"><span className="brand-mark"><Scale size={22}/></span><div><b>CLARION</b><small>LEGAL SOCIETY</small></div></div><p>Clarity in thought. Integrity in justice.</p><div className="footer-links">{nav.slice(1,7).map(([label,id])=><button key={id} onClick={()=>go(id)}>{label}</button>)}</div></div><div className="footer-bottom"><span>© 2026 Clarion Legal Society</span><span>Educational initiative · Not a law firm or legal consultancy</span><span>{isSupabaseConfigured?'MEMBER SERVICES CONNECTED':'FOUNDATION PREVIEW'}</span></div></footer>
