@@ -106,7 +106,7 @@ function App() {
     const root = document.querySelector('main')
     if (!root) return
     document.documentElement.classList.add('motion-ready')
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
     const elements = new Set()
     const reveal = (element) => {
       if (!(element instanceof Element)) return
