@@ -29,18 +29,61 @@ const starter=[{id:'welcome',title:'Welcome to the discussion preview',topic:'Co
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}}
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
 
-export default function OfflineHub({page,onNotice=()=>{}}){
+export default function OfflineHub({page,onNotice=()=>{},supabase=null,user=null}){
 const [q,setQ]=useState(''),[chosen,setChosen]=useState('river'),[notes,setNotes]=useState(()=>read('clarion_case_notes',{}))
 const [side,setSide]=useState(()=>read('clarion_moot_side','petitioner')),[issues,setIssues]=useState(()=>read('clarion_moot_issues','')),[argumentsText,setArgumentsText]=useState(()=>read('clarion_moot_arguments','')),[sources,setSources]=useState(()=>read('clarion_moot_sources',''))
 const [open,setOpen]=useState(0),[posts,setPosts]=useState(()=>read('clarion_local_posts',starter)),[composer,setComposer]=useState(false),[title,setTitle]=useState(''),[body,setBody]=useState(''),[topic,setTopic]=useState('Legal concepts')
 const [profile,setProfile]=useState(()=>read('clarion_portfolio',{name:'',bio:'',interests:'',projects:[]})),[project,setProject]=useState(''),[summary,setSummary]=useState('')
 useEffect(()=>store('clarion_case_notes',notes),[notes]);useEffect(()=>store('clarion_moot_side',side),[side]);useEffect(()=>store('clarion_moot_issues',issues),[issues]);useEffect(()=>store('clarion_moot_arguments',argumentsText),[argumentsText]);useEffect(()=>store('clarion_moot_sources',sources),[sources]);useEffect(()=>store('clarion_local_posts',posts),[posts]);useEffect(()=>store('clarion_portfolio',profile),[profile])
+useEffect(()=>{
+ if(!supabase||!user?.id)return
+ let cancelled=false
+ const loadProgress=async()=>{
+  const {data,error}=await supabase.from('learning_progress').select('feature,item_key,payload').eq('user_id',user.id)
+  if(cancelled)return
+  if(error){onNotice('Your account is connected, but saved learning progress could not be loaded.');return}
+  const remoteNotes={}
+  let remoteProfile=null
+  for(const row of data||[]){
+   if(row.feature==='case-drop'&&row.payload&&typeof row.payload.notes==='string')remoteNotes[row.item_key]=row.payload.notes
+   if(row.feature==='portfolio'&&row.item_key==='profile'&&row.payload&&typeof row.payload==='object')remoteProfile=row.payload
+  }
+  if(Object.keys(remoteNotes).length)setNotes(previous=>({...previous,...remoteNotes}))
+  if(remoteProfile)setProfile(previous=>({...previous,...remoteProfile}))
+ }
+ loadProgress()
+ return()=>{cancelled=true}
+},[supabase,user?.id])
 const found=useMemo(()=>cases.filter(c=>(c.title+c.area+c.brief).toLowerCase().includes(q.toLowerCase())),[q])
 const active=cases.find(c=>c.id===chosen)||cases[0]
 const save=(e,msg)=>{e.preventDefault();onNotice(msg)}
+const syncProgress=async(feature,itemKey,payload)=>{
+ if(!supabase||!user){onNotice('Saved on this device. Sign in to sync this work to your Clarion account.');return false}
+ const {error}=await supabase.from('learning_progress').upsert(
+  {user_id:user.id,feature,item_key:itemKey,payload,updated_at:new Date().toISOString()},
+  {onConflict:'user_id,feature,item_key'}
+ )
+ if(error){onNotice('Could not sync yet: '+error.message);return false}
+ onNotice('Saved to your Clarion account. Your work will be available when you sign in on another device.')
+ return true
+}
+const saveCaseNotes=async e=>{
+ e.preventDefault()
+ await syncProgress('case-drop',active.id,{notes:notes[active.id]||''})
+}
+const savePortfolio=async e=>{
+ e.preventDefault()
+ await syncProgress('portfolio','profile',profile)
+}
 const copy=async t=>{try{await navigator.clipboard.writeText(t);onNotice('Copied.')}catch{onNotice('Select the text to copy it manually.')}}
 const addPost=e=>{e.preventDefault();if(!title.trim()||!body.trim())return;setPosts([{id:'p-'+Date.now(),title:title.trim(),topic,body:body.trim(),date:new Date().toLocaleDateString(),author:'Local preview user'},...posts]);setTitle('');setBody('');setComposer(false);onNotice('Saved in this browser only. No other member can see it.')}
-const addProject=e=>{e.preventDefault();if(!project.trim())return;setProfile(p=>({...p,projects:[...p.projects,{id:'x-'+Date.now(),title:project,summary}]}));setProject('');setSummary('');onNotice('Added to your private local portfolio draft.')}
+const addProject=async e=>{
+ e.preventDefault()
+ if(!project.trim())return
+ const next={...profile,projects:[...profile.projects,{id:'x-'+Date.now(),title:project,summary}]}
+ setProfile(next);setProject('');setSummary('')
+ await syncProgress('portfolio','profile',next)
+}
 const clear=()=>{if(!window.confirm('Clear the local preview data saved in this browser?'))return;setNotes({});setPosts(starter);setProfile({name:'',bio:'',interests:'',projects:[]});setIssues('');setArgumentsText('');setSources('');onNotice('Local preview data cleared.')}
 
 if(page==='case-drops')return <div className="offline-hub">
@@ -48,7 +91,7 @@ if(page==='case-drops')return <div className="offline-hub">
 <div className="oh-toolbar"><label><Search size={16}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search briefs or subject areas"/></label><span>{found.length} learning briefs</span></div>
 <div className="oh-case-layout"><div className="oh-case-list">{found.map(c=><button key={c.id} className={chosen===c.id?'oh-case-option selected':'oh-case-option'} onClick={()=>setChosen(c.id)}><span>{c.no} · {c.level}</span><b>{c.title}</b><small>{c.area}</small></button>)}</div>
 <article className="oh-detail"><div className="oh-kicker">{active.no} / {active.level}</div><h3>{active.title}</h3><p className="oh-muted">{active.area}</p><h4>THE BRIEF</h4><p>{active.brief}</p><h4>KNOWN FACTS</h4><ul>{active.facts.map(x=><li key={x}>{x}</li>)}</ul><h4>QUESTIONS TO EXPLORE</h4><ol>{active.questions.map(x=><li key={x}>{x}</li>)}</ol><h4>YOUR TASK</h4><ul>{active.tasks.map(x=><li key={x}>{x}</li>)}</ul><div className="oh-warning"><ShieldCheck size={16}/> Fictional learning material only. Do not submit real disputes, private records or identifying details.</div>
-<form className="oh-work" onSubmit={e=>save(e,'Case Drop draft saved in this browser only. It has not been submitted or shared.')}><span className="oh-kicker">PRIVATE WORKSPACE</span><h4>Your research notes</h4><textarea rows="7" value={notes[active.id]||''} onChange={e=>setNotes(n=>({...n,[active.id]:e.target.value}))} placeholder="Separate established facts, questions, sources to verify and provisional analysis…"/><div className="oh-actions"><button className="oh-primary"><Save size={14}/> Save draft</button><button type="button" className="oh-quiet" onClick={()=>copy(notes[active.id]||'')}><Copy size={14}/> Copy notes</button></div><small>Saved on this device only. This is not a submission portal.</small></form></article></div></div>
+<form className="oh-work" onSubmit={saveCaseNotes}><span className="oh-kicker">PRIVATE WORKSPACE</span><h4>Your research notes</h4><textarea rows="7" value={notes[active.id]||''} onChange={e=>setNotes(n=>({...n,[active.id]:e.target.value}))} placeholder="Separate established facts, questions, sources to verify and provisional analysis…"/><div className="oh-actions"><button className="oh-primary"><Save size={14}/> Save draft</button><button type="button" className="oh-quiet" onClick={()=>copy(notes[active.id]||'')}><Copy size={14}/> Copy notes</button></div><small>{user?'Saved to your account when you press save.':'Saved on this device only. Sign in to sync across devices.'} This is a private draft, not a submission portal.</small></form></article></div></div>
 
 if(page==='moot-court')return <div className="offline-hub"><div className="oh-intro"><span className="oh-kicker">CLARION / MOOT COURT ROOM</span><h2>Argue both sides.<br/><em>Understand the issue.</em></h2><p>Fictional problem packs for legal reasoning, research and respectful oral advocacy. These exercises do not reproduce actual court procedure.</p></div>
 <div className="oh-moot-grid">{moot.map((m,i)=><article className="oh-card" key={m.title}><span className="oh-kicker">0{i+1} / CASE FILE</span><h3>{m.title}</h3><small>{m.area}</small><h4>FACT PATTERN</h4><p>{m.facts}</p><h4>ISSUES FOR THE BENCH</h4><ol>{m.issues.map(x=><li key={x}>{x}</li>)}</ol><div className="oh-side"><div><b>PETITIONER STARTING POINT</b><p>{m.petitioner}</p></div><div><b>RESPONDENT STARTING POINT</b><p>{m.respondent}</p></div></div></article>)}</div>
@@ -66,6 +109,6 @@ if(page==='juris-guide')return <div className="offline-hub"><div className="oh-i
 
 if(page==='rights')return <div className="offline-hub"><div className="oh-intro"><span className="oh-kicker">CLARION / KNOW YOUR RIGHTS</span><h2>Legal awareness begins<br/><em>with reliable information.</em></h2><p>Plain-language introductions to legal concepts and civic institutions. These explain general ideas, not what someone should do in an individual situation.</p></div><div className="oh-accordion">{rights.map((t,i)=><article key={t[0]}><button onClick={()=>setOpen(open===i?-1:i)}><span className="oh-kicker">0{i+1} / {t[1]}</span><span><b>{t[0]}</b></span><ChevronDown size={17}/></button>{open===i&&<div className="oh-expanded"><p>{t[2]}</p><div><ShieldCheck size={15}/>{t[3]}</div></div>}</article>)}</div></div>
 
-if(page==='portfolios')return <div className="offline-hub"><div className="oh-intro"><span className="oh-kicker">CLARION / CONTRIBUTOR PORTFOLIOS</span><h2>Document the work.<br/><em>Show the learning.</em></h2><p>Build a private draft portfolio of research, projects and skills. Nothing here is public or verified.</p></div><div className="oh-portfolio"><form className="oh-work" onSubmit={e=>save(e,'Portfolio profile saved locally.')}><span className="oh-kicker">YOUR DRAFT PROFILE</span><label>Display name or pseudonym<input value={profile.name} maxLength="60" onChange={e=>setProfile(p=>({...p,name:e.target.value}))} placeholder="How you would like to be credited"/></label><label>Short introduction<textarea rows="3" maxLength="500" value={profile.bio} onChange={e=>setProfile(p=>({...p,bio:e.target.value}))} placeholder="What subjects or questions interest you?"/></label><label>Areas of interest<input value={profile.interests} maxLength="180" onChange={e=>setProfile(p=>({...p,interests:e.target.value}))} placeholder="e.g. constitutional law, technology policy"/></label><button className="oh-primary"><Save size={14}/> Save profile draft</button></form><div className="oh-card"><span className="oh-kicker">PROJECTS & CONTRIBUTIONS</span><h3>{profile.name||'Your portfolio'}</h3><p>{profile.bio||'Your introduction will appear here.'}</p><small>{profile.interests||'Areas of interest not added yet'}</small><form className="oh-work" onSubmit={addProject}><input value={project} onChange={e=>setProject(e.target.value)} required maxLength="90" placeholder="Project title"/><textarea rows="3" value={summary} onChange={e=>setSummary(e.target.value)} maxLength="350" placeholder="What did you research or create?"/><button className="oh-primary"><Plus size={14}/> Add project</button></form>{profile.projects.map(p=><article className="oh-project" key={p.id}><b>{p.title}</b><p>{p.summary}</p><button className="oh-quiet" onClick={()=>setProfile(s=>({...s,projects:s.projects.filter(x=>x.id!==p.id)}))}><Trash2 size={13}/> Remove</button></article>)}</div></div><div className="oh-warning"><LockKeyhole size={16}/> Saved only in this browser. Do not add phone numbers, home addresses, school IDs or private documents. Verification and public profiles are not active.</div></div>
+if(page==='portfolios')return <div className="offline-hub"><div className="oh-intro"><span className="oh-kicker">CLARION / CONTRIBUTOR PORTFOLIOS</span><h2>Document the work.<br/><em>Show the learning.</em></h2><p>Build a private draft portfolio of research, projects and skills. Sign in to sync it to your account; nothing here is public or verified.</p></div><div className="oh-portfolio"><form className="oh-work" onSubmit={savePortfolio}><span className="oh-kicker">YOUR DRAFT PROFILE</span><label>Display name or pseudonym<input value={profile.name} maxLength="60" onChange={e=>setProfile(p=>({...p,name:e.target.value}))} placeholder="How you would like to be credited"/></label><label>Short introduction<textarea rows="3" maxLength="500" value={profile.bio} onChange={e=>setProfile(p=>({...p,bio:e.target.value}))} placeholder="What subjects or questions interest you?"/></label><label>Areas of interest<input value={profile.interests} maxLength="180" onChange={e=>setProfile(p=>({...p,interests:e.target.value}))} placeholder="e.g. constitutional law, technology policy"/></label><button className="oh-primary"><Save size={14}/> Save profile draft</button></form><div className="oh-card"><span className="oh-kicker">PROJECTS & CONTRIBUTIONS</span><h3>{profile.name||'Your portfolio'}</h3><p>{profile.bio||'Your introduction will appear here.'}</p><small>{profile.interests||'Areas of interest not added yet'}</small><form className="oh-work" onSubmit={addProject}><input value={project} onChange={e=>setProject(e.target.value)} required maxLength="90" placeholder="Project title"/><textarea rows="3" value={summary} onChange={e=>setSummary(e.target.value)} maxLength="350" placeholder="What did you research or create?"/><button className="oh-primary"><Plus size={14}/> Add project</button></form>{profile.projects.map(p=><article className="oh-project" key={p.id}><b>{p.title}</b><p>{p.summary}</p><button className="oh-quiet" onClick={()=>setProfile(s=>({...s,projects:s.projects.filter(x=>x.id!==p.id)}))}><Trash2 size={13}/> Remove</button></article>)}</div></div><div className="oh-warning"><LockKeyhole size={16}/> Private to your account when signed in; otherwise saved only in this browser. Do not add phone numbers, home addresses, school IDs or private documents. Verification and public profiles are not active.</div></div>
 return <div className="offline-hub"><div className="oh-empty"><BookOpen/><h3>Section in preparation</h3></div></div>
 }
