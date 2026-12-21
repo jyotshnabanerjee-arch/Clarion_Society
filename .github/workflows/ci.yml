@@ -1,8 +1,8 @@
 name: Clarion CI
 
 on:
+  # Run checks for every PR, including stacked feature-branch PRs.
   pull_request:
-    branches: [develop, main]
   push:
     branches: [develop, main]
 
