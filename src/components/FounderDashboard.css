@@ -10,3 +10,7 @@
 .fd-source-links a{font-size:10px;color:#6f5b35;text-decoration:underline;text-underline-offset:3px}
 .fd-date-field{display:grid;gap:7px;font-size:10px;color:var(--muted)}
 .fd-date-field input{padding:11px 12px;border:1px solid var(--line);background:#fbfaf6;color:var(--ink)}
+
+.fd-moot-preview{margin:12px 0;padding:12px 14px;border:1px solid var(--line);background:#fbfaf6}
+.fd-moot-preview summary{font-size:10px;font-weight:700;color:var(--navy);cursor:pointer}
+.fd-moot-preview p{white-space:pre-wrap;font-size:12px;line-height:1.8;color:var(--muted)}
