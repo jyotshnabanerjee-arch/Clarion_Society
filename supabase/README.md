@@ -14,7 +14,8 @@ The live Supabase project contains the Clarion schema, private Library bucket, a
 - `forum_posts` — member discussions
 - `moot_cases` — founder/editor-managed educational problems; currently empty
 - `moot_case_approvals` — unanimous three-founder approvals tied to Moot Court versions
-- `moot_submissions` — member arguments and memorials
+- `library_resource_approvals` — unanimous three-founder approvals tied to Library resource versions
+- `moot_submissions` — member arguments and memorials; only published exercises accept submissions, and editors/founders can mark them reviewed
 - `contact_messages` — public enquiries
 - `learning_progress` — private account-owned learning drafts
 - `member_cards` — opt-in member profile cards
@@ -37,12 +38,19 @@ Article records in review or published must include at least one validated HTTP/
 - RLS is enabled on all public application tables.
 - Browser-facing roles do not have TRUNCATE, TRIGGER or REFERENCES privileges on public tables.
 - The Library bucket is private; access uses short-lived signed URLs.
-- File extension, MIME metadata and size checks are present, but actual file-byte validation and malware scanning are not. Treat uploads as untrusted until server-side scanning is added.
+- Library uploads use an authenticated Edge Function to validate file signatures and enforce the 20 MB limit before private Storage upload. Antivirus/malware scanning is not implemented; keep the manual review boundary and do not claim files are malware-free.
 - Never expose the service-role or secret key in the Vite client.
+
+## Edge Functions
+
+- `contact-message` — public contact form endpoint, three submissions per IP digest per hour, origin checks, honeypot and server-side length/email validation. Raw IP addresses are not stored.
+- `library-upload` — requires a valid signed-in editor/founder, checks actual PDF/DOC/DOCX/TXT signatures and uploads only private drafts.
+
+The contact function intentionally has JWT verification disabled because it is a public form; it performs its own validation and uses the server-only service-role key. The Library upload function requires JWT verification and uses the caller's access token so Storage and table RLS remain active. Never place service-role keys in the browser.
 
 ## Applied migration history
 
-See `supabase/migrations/` for the versioned SQL files. The latest live versions are `20261221171427`, `20261221171500`, `20261221171506` `20261221172053` `20261221172407` and `20261221172603`.
+See `supabase/migrations/` for the versioned SQL files. The latest live versions include `20261221171427`, `20261221171500`, `20261221171506`, `20261221172053`, `20261221172407`, `20261221172603`, `20261221172736`, `20261221172815`, `20261221173001`, `20261221173033` and `20261221175407`.
 
 ## Environment
 
