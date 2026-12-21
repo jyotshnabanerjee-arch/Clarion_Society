@@ -74,6 +74,7 @@ The live project has recorded migrations through:
 - `20261221171500` — community and administration workspace.
 - `20261221171506` — three-founder publication gate.
 - `20261221172053` — community creator foreign-key indexes.
+- `20261221172407` — article source validation, jurisdiction and source-review dates.
 
 Earlier applied migrations cover the initial schema, account bootstrap, forum moderation, Library storage and article/profile hardening. The migration files are versioned in `supabase/migrations/`.
 
