@@ -3,74 +3,110 @@
 **Clarity in thought. Integrity in justice.**  
 An independent, student-led legal research and awareness organisation.
 
-This repository contains the Clarion website foundation, built with **Vite + React** and **Supabase**.
+Clarion is being built as a carefully governed educational platform for legal research, accessible explainers, student participation and responsible dialogue. It is not a law firm or legal consultancy and does not provide individual legal advice.
 
-## Project status
+## Current project status
 
-Phase 2 foundation:
-- Responsive public-facing website and navigation.
-- Member sign-in/sign-up UI using Supabase Auth.
-- Public content and member contribution data model.
-- Submission, forum, Moot Court, contact and publication-approval tables.
-- Row Level Security (RLS) enabled on all application tables.
-- Branch workflow and Codex project instructions.
+The active website implementation is being developed on stacked feature branches and pull requests. **No code has been merged to `main`, and the public website has not been deployed.** The repository's default branch is still the release placeholder.
+
+Current feature work includes:
+- Responsive React/Vite site and grouped navigation.
+- Supabase Auth and member profile foundations.
+- Member submissions, moderated discussions and Moot Court submission workflows.
+- Founder dashboard with article editing and database-enforced unanimous three-founder publication gates for articles, Moot Court exercises and Library resources.
+- Community hub, opt-in member directory, project proposals, announcements and admin workspace.
+- Clarion Library with private document storage, server-side file-format checks and three-founder publication approval.
+- Practice Lab structure and private contributor portfolio drafts.
+- Accessible page transitions, scroll reveals and reduced-motion fallbacks.
+
+Content areas intentionally remain empty until the founders upload or approve material. No sample judgments, case files, Moot Court problems, Case Drops or learning briefs are seeded in the current release path.
+
+## Build and run locally
+
+1. Install Node.js 22 or a current supported LTS release.
+2. Clone the repository and check out the active feature branch.
+3. Install dependencies: `npm install`.
+4. Copy `.env.example` to `.env.local`.
+5. Add the Supabase project URL and publishable key to `.env.local`.
+6. Start Vite: `npm run dev`.
+7. Build: `npm run build`.
+
+Never place a Supabase service-role or secret key in a Vite environment variable. Only the publishable key belongs in the browser.
 
 ## Stack
 
-- Vite
-- React
-- Supabase Auth + PostgreSQL + Row Level Security
+- Vite + React
+- Supabase Auth, PostgreSQL, Row Level Security and Storage
 - Lucide icons
-
-## Run locally
-
-1. Install Node.js (current LTS).
-2. Clone this repository and check out `develop` or the active feature branch.
-3. Install packages: `npm install`
-4. Copy `.env.example` to `.env.local`.
-5. Add the Supabase project URL and publishable key to `.env.local`.
-6. Start the dev server: `npm run dev`
-7. Create a production build: `npm run build`
-
-Never place a Supabase service-role/secret key in a Vite environment variable. Only the publishable key belongs in the browser.
+- CSS motion system with `prefers-reduced-motion` support
 
 ## Supabase project
 
-The Clarion Supabase project has the following foundation tables:
+Project: Clarion Project  
+Ref: `lggfmfgjkbetjvmyajke`
+
+Core tables include:
 
 | Table | Purpose |
 | --- | --- |
-| `profiles` | Member profile and trusted role |
-| `articles` | Published journal, case, affairs, rights and guide content |
-| `submissions` | Member work awaiting editorial review |
-| `publication_approvals` | Founder approval records |
-| `forum_posts` | Member discussion threads |
-| `moot_cases` | Educational moot problems |
+| `profiles` | Member identity and trusted role |
+| `articles` | Editorial content and publication state |
+| `submissions` | Member work awaiting review |
+| `publication_approvals` | Founder approvals tied to an article version |
+| `forum_posts` | Moderated discussions |
+| `moot_cases` | Founder/editor-managed educational problems |
+| `moot_case_approvals` | Three-founder approvals tied to Moot Court versions |
+| `library_resource_approvals` | Three-founder approvals tied to Library resource versions |
 | `moot_submissions` | Member arguments and memorials |
-| `contact_messages` | Public enquiries |
+| `contact_messages` | Public enquiries stored for the founder inbox |
+| `learning_progress` | Private Case Drops/portfolio progress |
+| `member_cards` | Opt-in member profile cards |
+| `community_projects` | Project proposals and open projects |
+| `project_applications` | Member applications |
+| `announcements` | Founder-managed updates |
+| `forum_reports` | Member reports for moderator review |
+| `library_resources` | Library resource metadata |
 
-All public-facing tables have RLS. Public visitors can read published content and visible forum discussions. Authenticated members can submit work and participate. Founder/editor permissions must be assigned deliberately by an administrator; never trust a role supplied through user-editable signup metadata.
+RLS is enabled on the public application tables. Public reading is limited to published content, visible discussions, opted-in profiles and public announcements. Member-created forum posts enter hidden moderation status. Moot Court arguments can only be submitted to published exercises and can be marked reviewed by editors/founders. Member project proposals remain private until a founder opens them.
 
-### First-time Supabase setup
+### Applied database milestones
 
-- Configure Auth email confirmation and allowed redirect URLs for the eventual website domain.
-- Set the publishable key and project URL in the deployment environment.
-- After the three founders create accounts, use the Supabase SQL editor to promote only the verified founder accounts to `founder`. Match by exact auth user UUID; do not expose privileged keys in the client.
-- Review the unanimous publication approval process before enabling public publishing. The approvals table is the data foundation; the final publish gate and founder onboarding are follow-up work.
-- Add content only after editorial review and source verification.
+The live project has recorded migrations through:
+- `20261221171427` — public API privilege hardening.
+- `20261221171500` — community and administration workspace.
+- `20261221171506` — three-founder publication gate.
+- `20261221172053` — community creator foreign-key indexes.
+- `20261221172407` — article source validation, jurisdiction and source-review dates.
+- `20261221172603` — server-controlled article versions and publication timestamps.
+- `20261221172736` — draft-first Moot Court policy.
+- `20261221172815` — unanimous three-founder Moot Court gate.
+- `20261221173001` — consolidated Moot Court RLS policies.
+- `20261221173033` — source-review date and jurisdiction validation.
+- `20261221175407` — least-privilege defaults, submission integrity, contact rate limiting and Library publication approvals.
+- `20261221181015` — direct client Library writes disabled, server-only uploads, metadata integrity checks and column-level update permissions.
+- `20261221181228` — expire keyed contact rate-limit digests after 30 days.
+- `20261221181325` — index Library approval founders and define private rate-limit RLS access.
+
+Earlier applied migrations cover the initial schema, account bootstrap, forum moderation, Library storage and article/profile hardening. The migration files are versioned in `supabase/migrations/`.
+
+The three-founder gate requires exactly three founder profiles and approval from all three for the exact current article version. **No Auth users are registered yet**, so the founders must create accounts and receive trusted founder roles before publication can be enabled. Never assign roles from signup metadata or a client-side control.
+
+The Library bucket is private. Uploads pass through an authenticated Edge Function that verifies the caller and editor/founder role, checks the actual PDF, DOC, DOCX or TXT file signature and enforces a 20 MB limit. Direct browser uploads and file updates are blocked; the server-only function writes the private file and draft metadata. Files remain private until all three founders approve the current version. There is no antivirus/malware scanner yet; do not describe this as malware-free or upload files from untrusted sources.
+
+The contact form uses a server-side Edge Function, a three-messages-per-hour IP rate limit and a keyed HMAC digest that expires after 30 days; raw IP addresses are not stored in the rate-limit table. Direct browser inserts into the contact table are blocked. Messages are available only to founders. Production email delivery is not configured.
 
 ## Branch workflow
 
-- `main`: stable release branch.
-- `develop`: integration branch for completed work.
-- `feature/*`: one focused change at a time.
+- `main`: intended stable release branch.
+- `develop`: intended integration branch.
+- `feature/*`: focused implementation branches.
 
-Create feature branches from `develop`, open a pull request into `develop`, review and test, then merge `develop` into `main` only for a release. Do not develop directly on `main`.
+The current feature set is stacked across pull requests. Review and test the full dependency chain before merging. Do not merge directly to `main` or deploy until the preview, Auth onboarding, role access and upload security have been reviewed.
 
-## Codex workflow
+## Priority roadmap
 
-Read `AGENTS.md` before changing code. Ask Codex to work on one issue at a time, run `npm run build`, inspect the diff, and commit to a feature branch. Keep database changes in timestamped SQL migrations under `supabase/migrations/`; do not make untracked dashboard-only schema changes.
+See [docs/BUILD_ROADMAP.md](docs/BUILD_ROADMAP.md) for the ordered build plan, remaining blockers and release gates.
 
 ## Important boundaries
 
-Clarion is an educational initiative, not a law firm or legal consultancy. Its content is general legal education and is not a substitute for professional legal advice. Moot Court activities are simulations only.
+Clarion is an educational initiative. It is not a law firm, legal consultancy or substitute for qualified professional advice. Moot Court and Practice Lab activities are educational simulations only.

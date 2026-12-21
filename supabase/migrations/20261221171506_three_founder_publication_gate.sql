@@ -17,6 +17,33 @@ alter table public.publication_approvals
 create index if not exists publication_approvals_article_version_idx
   on public.publication_approvals(article_id, article_version, decision);
 
+-- Founders create articles directly into the review queue; ordinary members and editors can only submit drafts.
+drop policy if exists "Members submit draft articles" on public.articles;
+create policy "Members submit drafts and founders create review articles"
+  on public.articles for insert to authenticated
+  with check (
+    author_id = (select auth.uid())
+    and (
+      (
+        status = 'draft'
+        and exists (
+          select 1 from public.profiles p
+          where p.id = (select auth.uid())
+            and p.role in ('member','editor','founder')
+        )
+      )
+      or
+      (
+        status = 'in_review'
+        and exists (
+          select 1 from public.profiles p
+          where p.id = (select auth.uid())
+            and p.role = 'founder'
+        )
+      )
+    )
+  );
+
 drop policy if exists "Founders can revise their own publication decisions" on public.publication_approvals;
 create policy "Founders can revise their own publication decisions"
   on public.publication_approvals for update to authenticated
