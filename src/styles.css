@@ -66,3 +66,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .moot-meta{display:block;margin:8px 0 12px;color:#8b7040;font-size:9px;letter-spacing:.35px}
 .moot-card details ul{display:grid;gap:7px;margin:12px 0;padding-left:20px}
 .moot-card details a{display:inline-flex;align-items:center;gap:6px;color:#8b7040;font-size:10px}
+
+.contact-honeypot{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
