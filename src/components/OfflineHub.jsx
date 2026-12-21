@@ -31,10 +31,10 @@ const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
 
 export default function OfflineHub({page,onNotice=()=>{}}){
 const [q,setQ]=useState(''),[chosen,setChosen]=useState('river'),[notes,setNotes]=useState(()=>read('clarion_case_notes',{}))
-const [side,setSide]=useState('petitioner'),[issues,setIssues]=useState(''),[argumentsText,setArgumentsText]=useState(''),[sources,setSources]=useState('')
+const [side,setSide]=useState(()=>read('clarion_moot_side','petitioner')),[issues,setIssues]=useState(()=>read('clarion_moot_issues','')),[argumentsText,setArgumentsText]=useState(()=>read('clarion_moot_arguments','')),[sources,setSources]=useState(()=>read('clarion_moot_sources',''))
 const [open,setOpen]=useState(0),[posts,setPosts]=useState(()=>read('clarion_local_posts',starter)),[composer,setComposer]=useState(false),[title,setTitle]=useState(''),[body,setBody]=useState(''),[topic,setTopic]=useState('Legal concepts')
 const [profile,setProfile]=useState(()=>read('clarion_portfolio',{name:'',bio:'',interests:'',projects:[]})),[project,setProject]=useState(''),[summary,setSummary]=useState('')
-useEffect(()=>store('clarion_case_notes',notes),[notes]);useEffect(()=>store('clarion_local_posts',posts),[posts]);useEffect(()=>store('clarion_portfolio',profile),[profile])
+useEffect(()=>store('clarion_case_notes',notes),[notes]);useEffect(()=>store('clarion_moot_side',side),[side]);useEffect(()=>store('clarion_moot_issues',issues),[issues]);useEffect(()=>store('clarion_moot_arguments',argumentsText),[argumentsText]);useEffect(()=>store('clarion_moot_sources',sources),[sources]);useEffect(()=>store('clarion_local_posts',posts),[posts]);useEffect(()=>store('clarion_portfolio',profile),[profile])
 const found=useMemo(()=>cases.filter(c=>(c.title+c.area+c.brief).toLowerCase().includes(q.toLowerCase())),[q])
 const active=cases.find(c=>c.id===chosen)||cases[0]
 const save=(e,msg)=>{e.preventDefault();onNotice(msg)}
