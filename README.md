@@ -11,7 +11,9 @@ Phase 2 foundation:
 - Responsive public-facing website and navigation.
 - Member sign-in/sign-up UI using Supabase Auth.
 - Public content and member contribution data model.
-- Submission, forum, Moot Court, contact and publication-approval tables.
+- Submission, forum, Moot Court, contact, private learning-progress and publication-approval tables.
+- Account-owned Case Drops and Contributor Portfolio drafts sync through Supabase when a member is signed in.
+- New forum posts enter a moderator review queue; member profiles are created with the default `member` role.
 - Row Level Security (RLS) enabled on all application tables.
 - Branch workflow and Codex project instructions.
 
@@ -48,8 +50,9 @@ The Clarion Supabase project has the following foundation tables:
 | `moot_cases` | Educational moot problems |
 | `moot_submissions` | Member arguments and memorials |
 | `contact_messages` | Public enquiries |
+| `learning_progress` | Private, account-owned Case Drops notes and portfolio drafts |
 
-All public-facing tables have RLS. Public visitors can read published content and visible forum discussions. Authenticated members can submit work and participate. Founder/editor permissions must be assigned deliberately by an administrator; never trust a role supplied through user-editable signup metadata.
+All public-facing tables have RLS. Public visitors can read published content and visible forum discussions. Authenticated members can submit work and participate. Case Drops and Contributor Portfolio progress is private to the signed-in account. New forum posts remain hidden until an editor or founder moderates them. Founder/editor permissions must be assigned deliberately by an administrator; never trust a role supplied through user-editable signup metadata.
 
 ### First-time Supabase setup
 
