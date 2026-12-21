@@ -20,14 +20,14 @@ export default function FounderDashboard({ supabase, user, profile }) {
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(true)
   const [articleForm, setArticleForm] = useState(false)
-  const [newArticle, setNewArticle] = useState({ title: '', summary: '', body: '', section: 'journal' })
+  const [newArticle, setNewArticle] = useState({ title: '', summary: '', body: '', sources: '', section: 'journal' })
 
   const loadDashboard = useCallback(async () => {
     if (!supabase || !user) { setLoading(false); return }
     setLoading(true)
     try {
       const [articleResult, submissionResult, approvalResult] = await Promise.all([
-        supabase.from('articles').select('id,title,slug,summary,body,section,status,content_version,published_at,created_at').order('updated_at', { ascending: false }),
+        supabase.from('articles').select('id,title,slug,summary,body,sources,section,status,content_version,published_at,created_at').order('updated_at', { ascending: false }),
         supabase.from('submissions').select('id,title,abstract,content,section,status,reviewer_notes,created_at,author_id').order('created_at', { ascending: false }),
         supabase.from('publication_approvals').select('id,article_id,founder_id,article_version,decision,note,created_at'),
       ])
@@ -93,8 +93,28 @@ export default function FounderDashboard({ supabase, user, profile }) {
 
   async function createArticle(event) {
     event.preventDefault()
-    setBusyId('new-article')
     const title = newArticle.title.trim()
+    const sourceLines = newArticle.sources.split(/\\r?\\n/).map(value => value.trim()).filter(Boolean)
+    if (!sourceLines.length) {
+      setMessage('Add at least one official or reliable source URL before sending an article for review.')
+      return
+    }
+    let sources
+    try {
+      sources = sourceLines.map(value => {
+        const url = new URL(value)
+        if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Only HTTP and HTTPS source links are accepted.')
+        return { url: url.toString() }
+      })
+    } catch (error) {
+      setMessage(error?.message || 'Check the source URLs and try again.')
+      return
+    }
+    if (sources.length > 20) {
+      setMessage('Add no more than 20 source links.')
+      return
+    }
+    setBusyId('new-article')
     const slugBase = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
     const slug = `${slugBase}-${Date.now().toString().slice(-6)}`
     try {
@@ -103,13 +123,14 @@ export default function FounderDashboard({ supabase, user, profile }) {
         slug,
         summary: newArticle.summary.trim(),
         body: newArticle.body.trim(),
+        sources,
         section: newArticle.section,
         author_id: user.id,
         status: 'in_review',
       })
       if (error) throw error
       setMessage('Article draft created in the approval queue.')
-      setNewArticle({ title: '', summary: '', body: '', section: 'journal' })
+      setNewArticle({ title: '', summary: '', body: '', sources: '', section: 'journal' })
       setArticleForm(false)
       await loadDashboard()
     } catch (error) {
@@ -164,6 +185,8 @@ export default function FounderDashboard({ supabase, user, profile }) {
           <select value={newArticle.section} onChange={e => setNewArticle(current => ({...current,section:e.target.value}))}>{sections.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select>
           <textarea required value={newArticle.summary} onChange={e => setNewArticle(current => ({...current,summary:e.target.value}))} placeholder="Short summary"/>
           <textarea required rows="8" value={newArticle.body} onChange={e => setNewArticle(current => ({...current,body:e.target.value}))} placeholder="Full article text"/>
+          <textarea required rows="4" value={newArticle.sources} onChange={e => setNewArticle(current => ({...current,sources:e.target.value}))} placeholder="Source URLs — one official or reliable link per line"/>
+          <small>Verify each source, jurisdiction and publication date before submitting. Public release still requires all three founder approvals.</small>
           <button disabled={busyId === 'new-article'}>{busyId === 'new-article' ? 'Saving…' : 'Save draft for review'}</button>
         </form>}
         {articles.map(article => {
@@ -173,6 +196,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
           return <article className="fd-article" data-reveal key={article.id}>
             <div className="fd-article-head"><div><span className="fd-tag">{article.section.replaceAll('-', ' ')}</span><h2>{article.title}</h2><p>Version {article.content_version} · {article.status.replace('_',' ')}</p></div><span className="fd-votes">{votes.filter(v => v.decision === 'approve').length}/3 approvals</span></div>
             <p className="fd-summary">{article.summary}</p>
+            {!!article.sources?.length && <div className="fd-source-links"><span>VERIFIABLE SOURCES</span>{article.sources.map((source,index)=>{const url=typeof source==='string'?source:source?.url;return /^https?:\\/\\//i.test(url||'')?<a key={index} href={url} target="_blank" rel="noopener noreferrer">Source {index+1}</a>:null})}</div>}
             <div className="fd-vote-list">{[0,1,2].map((index) => {
               const vote = votes[index]
               return <span key={index} className={vote?.decision === 'approve' ? 'approved' : vote?.decision === 'request_changes' ? 'changes' : ''}>{vote?.decision === 'approve' ? <Check size={13}/> : vote?.decision === 'request_changes' ? <XCircle size={13}/> : <Clock3 size={13}/>} {vote ? (vote.founder_id === user.id ? 'Your decision' : 'Founder decision recorded') : 'Awaiting founder'}</span>
