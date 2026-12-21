@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, BookOpen, Scale, Globe2, Landmark, MessageCircle, GraduationCap, Search, Menu, X, ChevronRight, Feather, ShieldCheck, LogIn, LogOut, Send, FileText, Gavel, Compass, Mail, Sparkles } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
+import FounderDashboard from './components/FounderDashboard'
 
 const nav = [
   ['Home','home'],['The Clarion Journal','journal'],['Case Files','case-files'],['World Affairs','world-affairs'],
@@ -35,6 +36,7 @@ function App() {
   const [mobileOpen,setMobileOpen] = useState(false)
   const [search,setSearch] = useState('')
   const [user,setUser] = useState(null)
+  const [profile,setProfile] = useState(null)
   const [authOpen,setAuthOpen] = useState(false)
   const [authMode,setAuthMode] = useState('signin')
   const [authEmail,setAuthEmail] = useState('')
@@ -58,6 +60,12 @@ function App() {
     const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,session) => setUser(session?.user ?? null))
     return () => subscription.unsubscribe()
   }, [])
+
+  useEffect(() => {
+    if (!supabase || !user) { setProfile(null); return }
+    supabase.from('profiles').select('id,display_name,role').eq('id', user.id).single()
+      .then(({data}) => setProfile(data || null))
+  }, [user])
 
   useEffect(() => {
     if (!supabase) return
@@ -130,13 +138,14 @@ function App() {
       <button className="brand" onClick={()=>go('home')} aria-label="Clarion home"><span className="brand-mark"><Scale size={23}/></span><span><b>CLARION</b><small>LEGAL SOCIETY</small></span></button>
       <nav className="desktop-nav">{nav.slice(0,7).map(([label,id])=><button key={id} className={page===id?'active':''} onClick={()=>go(id)}>{label}</button>)}</nav>
       <div className="header-actions">
+        {profile?.role === 'founder' && <button className="member-btn" onClick={()=>go('founder-dashboard')}><ShieldCheck size={15}/> Founder workspace</button>}
         {user ? <button className="member-btn" onClick={signOut}><LogOut size={15}/> Sign out</button> : <button className="member-btn" onClick={()=>{setAuthMode('signin');setAuthOpen(true)}}><LogIn size={15}/> Member sign in</button>}
         <button className="mobile-menu" onClick={()=>setMobileOpen(!mobileOpen)} aria-label="Toggle menu">{mobileOpen?<X/>:<Menu/>}</button>
       </div>
     </header>
     {mobileOpen && <div className="mobile-nav">{nav.map(([label,id])=><button key={id} onClick={()=>go(id)}>{label}<ChevronRight size={15}/></button>)}</div>}
     <main>
-      {page==='home' ? <>
+      {page==='founder-dashboard' ? <FounderDashboard supabase={supabase} user={user} profile={profile}/> : page==='home' ? <>
         <section className="hero">
           <div className="hero-copy"><div className="eyebrow"><span/> A STUDENT-LED INITIATIVE</div><h1>Law begins with<br/><em>understanding.</em></h1><p className="hero-lead">A space to question, research and engage with the ideas that shape law, justice and society.</p><div className="hero-buttons"><button className="primary-btn" onClick={()=>go('about')}>Discover Clarion <ArrowRight size={17}/></button><button className="text-btn" onClick={()=>go('journal')}>Explore our journal <ChevronRight size={16}/></button></div><div className="hero-note"><ShieldCheck size={17}/> Independent learning. Responsible dialogue. Shared curiosity.</div></div>
           <div className="hero-art"><div className="art-ring ring-one"/><div className="art-ring ring-two"/><div className="art-center"><Scale size={72} strokeWidth={1}/><span>CLARION</span><small>CLARITY · INTEGRITY · JUSTICE</small></div><div className="art-caption">THE PURSUIT OF<br/>A CLEARER PERSPECTIVE</div><div className="art-number">01 <span>/ 06</span></div></div>
