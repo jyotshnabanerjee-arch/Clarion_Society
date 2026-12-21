@@ -8,7 +8,8 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 - Complete the current stacked feature branch chain and review the combined diff.
 - Keep `main` stable; do not merge feature PRs until the dependency chain is understood.
-- Run CI and browser-level checks at desktop and mobile widths.
+- Run unit tests, lint, production build and browser-level checks at desktop and mobile widths.
+- Commit the generated npm lockfile and use deterministic installs.
 - Configure the eventual GitHub Pages or other no-cost hosting target only after the release candidate is approved.
 - Confirm the Supabase Auth site URL and redirect allow-list once the final hosting URL is known.
 
@@ -24,7 +25,7 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 - Test approval, request-changes, article-version invalidation and publish-blocking behaviour.
 - Confirm that exactly three founder profiles exist before any article can be published.
 
-**Release gate:** all three founders can review and approve the same article version; any content edit resets the approval requirement.
+**Release gate:** all three founders can review and approve the same article, Moot Court or Library resource version; any content edit resets the approval requirement.
 
 ## Priority 2 — Member and community workflows
 
@@ -33,6 +34,7 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 - Test private-by-default member cards and opt-in public visibility.
 - Test project proposal review and applications.
 - Test forum hidden-on-submit, moderation, reporting and report handling.
+- Test Moot Court argument submissions against published cases and editor/founder review status changes.
 - Test announcement audience visibility.
 - Confirm editors see moderation tools while founder-only controls remain restricted.
 
@@ -40,16 +42,16 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 ## Priority 3 — Editorial publishing and Library
 
-**Status: base workflows implemented; upload security work remains**
+**Status: publication gate and server-side format validation implemented; malware scanning remains**
 
 - Test article submission, required source links, jurisdiction/source-check metadata, immutable version increments and the three-founder gate.
 - Test Moot Court draft creation, source verification, three-founder approval and version invalidation.
-- Test Library upload, draft/publish, signed access, unpublish and deletion across different editor accounts.
-- Add server-side file-byte signature checks before upload acceptance.
-- Add malware scanning or a documented manual quarantine/review process before files become public.
+- Test Library upload, private draft access, three-founder approval, signed access, unpublish and deletion across different editor accounts.
+- Add antivirus/malware scanning or a documented quarantine process before files become public.
+- Add orphaned-file reconciliation for database/storage deletion failures.
 - Add orphaned-file reconciliation for database/storage deletion failures.
 
-**Release gate:** file type is validated from bytes, not only browser-supplied MIME metadata; only reviewed files can be published.
+**Release gate:** file type is validated from bytes, not only browser-supplied MIME metadata; only reviewed files can be published. Antivirus scanning remains an explicit limitation.
 
 ## Priority 4 — Content authoring and editorial operations
 
@@ -65,14 +67,15 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 ## Priority 5 — Contact and abuse controls
 
-**Status: planned**
+**Status: server-side contact controls implemented; notification delivery pending**
 
-- Add name and subject fields to the contact form.
-- Add server-side rate limiting and abuse controls for public contact submissions.
-- Keep contact messages in the founder inbox.
+- Name and subject fields are present.
+- A server-side Edge Function validates submissions, uses a honeypot and limits each IP digest to three messages per hour.
+- Contact messages are stored in the founder inbox; raw IP addresses are not stored.
+- Keep email notifications disabled until a verified sender domain is available.
 - Enable branded email notifications only after a verified sender domain is available; no domain purchase is required for the current phase.
 
-**Release gate:** public form cannot be trivially spammed; no secret keys are exposed in the browser.
+**Release gate:** test rate limiting and origin restrictions in the deployed site; no secret keys are exposed in the browser.
 
 ## Priority 6 — Visual polish and accessibility
 
