@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BookOpen, Search, UploadCloud, FileText, Download, ExternalLink, SlidersHorizontal, X, FolderOpen, ShieldCheck, RefreshCw } from 'lucide-react'
 import './ClarionLibrary.css'
+import { isHttpUrl } from '../lib/validation.js'
 
 const BUCKET = 'clarion-library'
 const MAX_FILE_SIZE = 20 * 1024 * 1024
@@ -21,13 +22,7 @@ const JURISDICTIONS = ['India','United Kingdom','International','Comparative','O
 const EMPTY_UPLOAD = {title:'',description:'',category:CATEGORIES[0],resource_type:'other',jurisdiction:'India',source_url:'',file:null}
 
 function validateSourceUrl(value) {
-  if (!value.trim()) return true
-  try {
-    const url = new URL(value.trim())
-    return url.protocol === 'https:' || url.protocol === 'http:'
-  } catch {
-    return false
-  }
+  return !value.trim() || isHttpUrl(value)
 }
 
 function validateFile(file) {
