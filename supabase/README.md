@@ -3,7 +3,7 @@
 Project: Clarion Project  
 Project ref: `lggfmfgjkbetjvmyajke`
 
-The live Supabase project contains the Clarion schema, private Library bucket, account-owned learning progress, community workspace and the three-founder publication gate. No sample Moot Court problem remains in the live database, and the initial seed migration has been updated so fresh installations do not insert a sample case.
+The live Supabase project contains the Clarion schema, private Library bucket, account-owned learning progress, community workspace and the three-founder publication gate. No sample Moot Court problem remains in the live database. The original seed migration is preserved as an immutable historical migration; a later cleanup migration removes its temporary record, so a complete fresh-install migration sequence also ends with an empty Moot Court catalogue.
 
 ## Tables
 
@@ -31,7 +31,7 @@ New accounts receive the `member` role. Promote the three founders only after th
 
 Public visitors can read published articles, visible discussions, opted-in public profiles, public announcements and published Library entries. Authenticated members can submit work and participate. New forum posts enter hidden moderation status. Community project proposals remain private until founders approve them.
 
-Article records in review or published must include at least one validated HTTP/HTTPS source, a jurisdiction and a source-check date. The publication trigger blocks publishing unless exactly three founder profiles exist and all three have approved the exact current article version. Editing the article content, author, jurisdiction, source links or source-check date increments its version and invalidates earlier approvals. The database owns the version number and publication timestamp; clients cannot reset them to reuse old approvals. No Auth users are registered yet, so this gate intentionally prevents publication until founder onboarding is complete.
+Article records in review or published must include at least one validated HTTP/HTTPS source, a jurisdiction and a source-check date. The publication trigger blocks publishing unless exactly three founder profiles exist and all three have approved the exact current article version. Moot Court exercises and Library resources have equivalent three-founder gates. Editing content or source metadata increments the relevant version and invalidates earlier approvals. Article author IDs, file ownership, storage paths, file metadata, version numbers and publication timestamps are server-controlled. The database owns the version number and publication timestamp; clients cannot reset them to reuse old approvals. No Auth users are registered yet, so this gate intentionally prevents publication until founder onboarding is complete.
 
 ## Security and storage
 
