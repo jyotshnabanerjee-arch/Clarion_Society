@@ -12,7 +12,8 @@ The live Supabase project contains the Clarion schema, private Library bucket, a
 - `submissions` — member work awaiting editorial review
 - `publication_approvals` — founder approvals tied to article versions
 - `forum_posts` — member discussions
-- `moot_cases` — editor/founder-managed educational problems; currently empty
+- `moot_cases` — founder/editor-managed educational problems; currently empty
+- `moot_case_approvals` — unanimous three-founder approvals tied to Moot Court versions
 - `moot_submissions` — member arguments and memorials
 - `contact_messages` — public enquiries
 - `learning_progress` — private account-owned learning drafts
