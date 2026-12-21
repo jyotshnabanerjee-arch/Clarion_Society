@@ -95,7 +95,7 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 ## Current live project facts
 
-- Supabase has the initial schema, Library, learning progress, community workspace and three-founder publication gate applied.
+- Supabase has the initial schema, Library, learning progress, community workspace, three-founder publication gate and creator foreign-key indexes applied.
 - Browser-facing database roles have had dangerous broad table privileges removed.
 - The connected Auth project currently has no registered users, so role-based runtime testing is pending.
 - No code has been merged to `main` and no public deployment has been made.
