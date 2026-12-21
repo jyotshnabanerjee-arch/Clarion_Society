@@ -1,0 +1,151 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Check, Clock3, FileText, RefreshCw, ShieldCheck, XCircle } from 'lucide-react'
+import './FounderDashboard.css'
+
+const sections = [
+  ['journal', 'The Clarion Journal'],
+  ['case-files', 'Case Files'],
+  ['world-affairs', 'World Affairs'],
+  ['know-your-rights', 'Know Your Rights'],
+  ['juris-guide', 'The Juris Guide'],
+]
+
+export default function FounderDashboard({ supabase, user, profile }) {
+  const [articles, setArticles] = useState([])
+  const [submissions, setSubmissions] = useState([])
+  const [approvals, setApprovals] = useState([])
+  const [tab, setTab] = useState('overview')
+  const [notes, setNotes] = useState({})
+  const [busyId, setBusyId] = useState('')
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  const loadDashboard = useCallback(async () => {
+    if (!supabase || !user) return
+    setLoading(true)
+    const [articleResult, submissionResult, approvalResult] = await Promise.all([
+      supabase.from('articles').select('id,title,slug,summary,body,section,status,content_version,published_at,created_at').order('updated_at', { ascending: false }),
+      supabase.from('submissions').select('id,title,abstract,content,section,status,reviewer_notes,created_at,author_id').order('created_at', { ascending: false }),
+      supabase.from('publication_approvals').select('id,article_id,founder_id,article_version,decision,note,created_at'),
+    ])
+    const error = articleResult.error || submissionResult.error || approvalResult.error
+    if (error) setMessage(error.message)
+    setArticles(articleResult.data || [])
+    setSubmissions(submissionResult.data || [])
+    setApprovals(approvalResult.data || [])
+    setLoading(false)
+  }, [supabase, user])
+
+  useEffect(() => { loadDashboard() }, [loadDashboard])
+
+  if (!user || profile?.role !== 'founder') {
+    return <section className="founder-dashboard"><div className="fd-denied"><ShieldCheck size={30}/><h2>Founder access required</h2><p>This workspace is reserved for the three Clarion founders.</p></div></section>
+  }
+
+  const currentApprovals = (article) => approvals.filter(item => item.article_id === article.id && item.article_version === article.content_version)
+  const approvedCount = (article) => currentApprovals(article).filter(item => item.decision === 'approve').length
+  const pendingArticles = articles.filter(article => article.status === 'in_review' || article.status === 'draft')
+  const pendingSubmissions = submissions.filter(item => ['submitted', 'under_review'].includes(item.status))
+
+  async function recordDecision(article, decision) {
+    setBusyId(article.id)
+    setMessage('')
+    const { error } = await supabase.from('publication_approvals').upsert({
+      article_id: article.id,
+      founder_id: user.id,
+      article_version: article.content_version,
+      decision,
+      note: notes[article.id] || null,
+    }, { onConflict: 'article_id,founder_id,article_version' })
+    setBusyId('')
+    if (error) setMessage(error.message)
+    else {
+      setMessage(decision === 'approve' ? 'Your approval has been recorded for this version.' : 'Your request for changes has been recorded.')
+      await loadDashboard()
+    }
+  }
+
+  async function publishArticle(article) {
+    setBusyId(article.id)
+    setMessage('')
+    const { error } = await supabase.from('articles').update({ status: 'published', published_at: new Date().toISOString() }).eq('id', article.id)
+    setBusyId('')
+    if (error) setMessage(error.message)
+    else {
+      setMessage('Article published. The database confirmed all three founder approvals.')
+      await loadDashboard()
+    }
+  }
+
+  async function updateSubmission(submission, status) {
+    setBusyId(submission.id)
+    const { error } = await supabase.from('submissions').update({
+      status,
+      reviewer_notes: notes[submission.id] || submission.reviewer_notes || null,
+    }).eq('id', submission.id)
+    setBusyId('')
+    if (error) setMessage(error.message)
+    else {
+      setMessage('Submission status updated.')
+      await loadDashboard()
+    }
+  }
+
+  return <section className="founder-dashboard">
+    <div className="fd-heading">
+      <div><span className="fd-eyebrow">CLARION / INTERNAL WORKSPACE</span><h1>Founder Dashboard</h1><p>Publication oversight and editorial operations.</p></div>
+      <button className="fd-refresh" onClick={loadDashboard} disabled={loading}><RefreshCw size={15}/> Refresh</button>
+    </div>
+    <div className="fd-rule"><ShieldCheck size={17}/> Three-founder publication rule: every published article must have three approvals for its current version.</div>
+    <div className="fd-stats">
+      <div><span>IN REVIEW</span><strong>{pendingArticles.length}</strong></div>
+      <div><span>NEW SUBMISSIONS</span><strong>{pendingSubmissions.length}</strong></div>
+      <div><span>PUBLISHED</span><strong>{articles.filter(a => a.status === 'published').length}</strong></div>
+    </div>
+    <div className="fd-tabs">
+      {['overview','articles','submissions'].map(item => <button key={item} className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>{item[0].toUpperCase()+item.slice(1)}</button>)}
+    </div>
+    {message && <div className="fd-message" role="status">{message}</div>}
+    {loading ? <p className="fd-empty">Loading the founder workspace…</p> : <>
+      {tab === 'overview' && <div className="fd-overview">
+        <div><h2>Publication status</h2><p>Articles awaiting review, approval or publication.</p></div>
+        {pendingArticles.slice(0,5).map(article => <article className="fd-row" key={article.id}><div><span className="fd-tag">{article.section.replaceAll('-', ' ')}</span><h3>{article.title}</h3><p>Version {article.content_version} · {approvedCount(article)}/3 founder approvals</p></div><span className="fd-status">{article.status.replace('_',' ')}</span></article>)}
+        {!pendingArticles.length && <p className="fd-empty">No articles are waiting for review.</p>}
+      </div>}
+      {tab === 'articles' && <div className="fd-list">
+        {articles.map(article => {
+          const votes = currentApprovals(article)
+          const myVote = votes.find(vote => vote.founder_id === user.id)
+          const allApproved = votes.filter(vote => vote.decision === 'approve').length === 3
+          return <article className="fd-article" key={article.id}>
+            <div className="fd-article-head"><div><span className="fd-tag">{article.section.replaceAll('-', ' ')}</span><h2>{article.title}</h2><p>Version {article.content_version} · {article.status.replace('_',' ')}</p></div><span className="fd-votes">{votes.filter(v => v.decision === 'approve').length}/3 approvals</span></div>
+            <p className="fd-summary">{article.summary}</p>
+            <div className="fd-vote-list">{[0,1,2].map((index) => {
+              const vote = votes[index]
+              return <span key={index} className={vote?.decision === 'approve' ? 'approved' : vote?.decision === 'request_changes' ? 'changes' : ''}>{vote?.decision === 'approve' ? <Check size={13}/> : vote?.decision === 'request_changes' ? <XCircle size={13}/> : <Clock3 size={13}/>} {vote ? (vote.founder_id === user.id ? 'Your decision' : 'Founder decision recorded') : 'Awaiting founder'}</span>
+            })}</div>
+            {article.status !== 'published' && <div className="fd-actions">
+              <textarea value={notes[article.id] || ''} onChange={e => setNotes(current => ({...current, [article.id]:e.target.value}))} placeholder="Optional editorial note or requested changes"/>
+              <div><button className="fd-approve" disabled={busyId === article.id || myVote?.decision === 'approve'} onClick={() => recordDecision(article, 'approve')}><Check size={14}/> Approve this version</button><button className="fd-request" disabled={busyId === article.id} onClick={() => recordDecision(article, 'request_changes')}><XCircle size={14}/> Request changes</button></div>
+              <button className="fd-publish" disabled={!allApproved || busyId === article.id} onClick={() => publishArticle(article)}>Publish after all 3 approvals</button>
+              {!allApproved && <small>Publishing unlocks only after all three founders approve version {article.content_version}.</small>}
+            </div>}
+          </article>
+        })}
+        {!articles.length && <p className="fd-empty">No articles have been created yet.</p>}
+      </div>}
+      {tab === 'submissions' && <div className="fd-list">
+        {submissions.map(submission => <article className="fd-submission" key={submission.id}>
+          <div><span className="fd-tag">{sections.find(([value]) => value === submission.section)?.[1] || submission.section}</span><h2>{submission.title}</h2><p>{submission.abstract || submission.content.slice(0,240)}</p><small>Received {new Date(submission.created_at).toLocaleDateString()} · {submission.status.replace('_',' ')}</small></div>
+          <textarea value={notes[submission.id] ?? submission.reviewer_notes ?? ''} onChange={e => setNotes(current => ({...current, [submission.id]:e.target.value}))} placeholder="Editorial feedback (optional)"/>
+          <div className="fd-actions-inline">
+            <button disabled={busyId === submission.id} onClick={() => updateSubmission(submission,'under_review')}>Mark under review</button>
+            <button disabled={busyId === submission.id} onClick={() => updateSubmission(submission,'accepted')}>Accept</button>
+            <button disabled={busyId === submission.id} onClick={() => updateSubmission(submission,'rejected')}>Decline</button>
+          </div>
+        </article>)}
+        {!submissions.length && <p className="fd-empty">No submissions have arrived yet.</p>}
+      </div>}
+    </>}
+  </section>
+}
