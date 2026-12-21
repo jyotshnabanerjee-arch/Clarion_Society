@@ -11,15 +11,14 @@ function respond(body:unknown,status:number,headers:Record<string,string>) {
   return new Response(JSON.stringify(body),{status,headers:{...headers,"Content-Type":"application/json; charset=utf-8"}});
 }
 function startsWith(bytes:Uint8Array,signature:number[]){return signature.every((value,index)=>bytes[index]===value);}
-function containsAscii(bytes:Uint8Array,value:string){
-  const target=new TextEncoder().encode(value);
-  outer:for(let i=0;i<=bytes.length-target.length;i++){for(let j=0;j<target.length;j++)if(bytes[i+j]!==target[j])continue outer;return true;}
-  return false;
-}
 function validateBytes(bytes:Uint8Array,extension:string){
   if(extension==="pdf")return new TextDecoder().decode(bytes.slice(0,5))==="%PDF-";
   if(extension==="doc")return startsWith(bytes,[0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1]);
-  if(extension==="docx")return startsWith(bytes,[0x50,0x4b,0x03,0x04])&&containsAscii(bytes,"[Content_Types].xml")&&containsAscii(bytes,"word/document.xml");
+  if(extension==="docx"){
+    if(!startsWith(bytes,[0x50,0x4b,0x03,0x04]))return false;
+    const zipDirectory=new TextDecoder("latin1").decode(bytes);
+    return zipDirectory.includes("[Content_Types].xml")&&zipDirectory.includes("word/document.xml");
+  }
   if(extension==="txt"){try{const decoded=new TextDecoder("utf-8",{fatal:true}).decode(bytes);return !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(decoded);}catch{return false;}}
   return false;
 }
@@ -48,7 +47,7 @@ Deno.serve(async request=>{
     const title=String(form.get("title")||"").trim(),description=String(form.get("description")||"").trim(),category=String(form.get("category")||"").trim(),resourceType=String(form.get("resource_type")||"other").trim(),jurisdiction=String(form.get("jurisdiction")||"").trim(),sourceUrl=String(form.get("source_url")||"").trim();
     if(title.length<2||title.length>140||description.length>600||category.length<2||category.length>80||jurisdiction.length<2||jurisdiction.length>60||!["judgment","legislation","article","report","guide","other"].includes(resourceType))
       return respond({error:"Please check the resource title, description, subject, type and jurisdiction."},400,headers);
-    if(sourceUrl){try{const parsed=new URL(sourceUrl);if(!["http:","https:"].includes(parsed.protocol))throw new Error("Invalid protocol");}catch{return respond({error:"The source URL must be a valid HTTP or HTTPS address."},400,headers);}}
+    if(sourceUrl){if(sourceUrl.length>2048)return respond({error:'The source URL is too long.'},400,headers);try{const parsed=new URL(sourceUrl);if(!["http:","https:"].includes(parsed.protocol))throw new Error("Invalid protocol");}catch{return respond({error:"The source URL must be a valid HTTP or HTTPS address."},400,headers);}}
     const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").replace(/^-+|-+$/g,"").slice(-100)||"resource";
     const storagePath=userData.user.id+"/"+crypto.randomUUID()+"-"+safeName;
     const {error:uploadError}=await client.storage.from("clarion-library").upload(storagePath,file,{contentType:mimeType,upsert:false});
