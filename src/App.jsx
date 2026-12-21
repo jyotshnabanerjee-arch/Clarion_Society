@@ -67,7 +67,9 @@ function App() {
   const [showSubmit,setShowSubmit] = useState(false)
   const [draftTitle,setDraftTitle] = useState('')
   const [draftBody,setDraftBody] = useState('')
+  const [contactName,setContactName] = useState('')
   const [contactEmail,setContactEmail] = useState('')
+  const [contactSubject,setContactSubject] = useState('')
   const [contactMessage,setContactMessage] = useState('')
   const [busy,setBusy] = useState(false)
 
@@ -289,12 +291,24 @@ function App() {
   async function sendContact(e) {
     e.preventDefault()
     if (!supabase) { setNotice('Contact form will be available once Supabase is configured.'); return }
+    const payload = {
+      name: contactName.trim(),
+      email: contactEmail.trim(),
+      subject: contactSubject.trim(),
+      message: contactMessage.trim()
+    }
+    if (!payload.name || !payload.subject || !payload.message) {
+      setNotice('Please complete each contact field.')
+      return
+    }
     setBusy(true)
     try {
-      const {error} = await supabase.from('contact_messages').insert({name:'Website visitor',email:contactEmail,subject:'Website enquiry',message:contactMessage})
+      const {error} = await supabase.from('contact_messages').insert(payload)
       if (error) throw error
       setNotice('Your message has been sent. Thank you.')
+      setContactName('')
       setContactEmail('')
+      setContactSubject('')
       setContactMessage('')
     } catch (error) {
       setNotice(error?.message || 'Your message could not be sent. Please try again.')
@@ -340,7 +354,7 @@ function App() {
         : <><div className="toolbar"><label className="search-field"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search this section"/></label>{user && <button className="primary-btn" onClick={()=>setShowSubmit(true)}><Feather size={16}/> Submit your work</button>}</div>{currentArticles.length ? <div className="article-list">{currentArticles.map((a,i)=><article className="article-row" data-reveal key={a.id||a.title}><span className="article-count">{String(i+1).padStart(2,'0')}</span><div><span className="card-tag">{a.section?.replaceAll('-',' ')}</span><h3>{a.title}</h3><p>{a.summary}</p></div><span className="article-date">{a.published_at && !Number.isNaN(Date.parse(a.published_at)) ? new Date(a.published_at).toLocaleDateString() : ''}</span></article>)}</div> : <div className="empty-state"><BookOpen size={27}/><h3>No publications yet.</h3><p>Content will appear here after it has been uploaded and approved by the Clarion editorial team.</p></div>}<p className="public-note">Public reading is open to everyone. Registered members can submit original work for editorial review.</p></>}
         {showSubmit && <form className="submit-panel" data-reveal onSubmit={page==='forum'?postForum:page==='moot-court'?submitMoot:submitWork}><div className="panel-head"><h3>{page==='forum'?'Start a discussion':page==='moot-court'?'Submit your Moot Court argument':'Submit work for review'}</h3><button type="button" onClick={()=>setShowSubmit(false)}><X size={18}/></button></div>{page==='moot-court'?<select required value={draftTitle} onChange={e=>setDraftTitle(e.target.value)}><option value="petitioner">Petitioner</option><option value="respondent">Respondent</option><option value="judge">Judge / Bench notes</option></select>:<input required value={draftTitle} onChange={e=>setDraftTitle(e.target.value)} placeholder="Title"/>}<textarea required rows="5" value={draftBody} onChange={e=>setDraftBody(e.target.value)} placeholder={page==='forum'?'Write your discussion post…':page==='moot-court'?'Write your arguments, issues and proposed remedy…':'Write or paste your submission…'}/><button className="primary-btn" disabled={busy}>{busy?'Sending…':'Send for review'} <Send size={15}/></button></form>}
         {page==='about' && <div className="founders-note" data-reveal><span className="card-tag">FOUNDING TEAM</span><h3>Three students. One shared purpose.</h3><p>Clarion is being established by three student founders. The organisation’s formal titles and areas of responsibility will be confirmed by the founding team.</p></div>}
-        {page==='about' && <div className="contact-panel" data-reveal><div><Mail size={24}/><h3>Get in touch</h3><p>Questions, collaboration ideas or general enquiries are welcome.</p></div><form onSubmit={sendContact}><input type="email" required value={contactEmail} onChange={e=>setContactEmail(e.target.value)} placeholder="Your email address"/><textarea required rows="3" value={contactMessage} onChange={e=>setContactMessage(e.target.value)} placeholder="Your message"/><button className="primary-btn" disabled={busy}>Send message <ArrowRight size={15}/></button></form></div>}
+        {page==='about' && <div className="contact-panel" data-reveal><div><Mail size={24}/><h3>Get in touch</h3><p>Questions, collaboration ideas or general enquiries are welcome.</p></div><form onSubmit={sendContact}><input required maxLength={100} value={contactName} onChange={e=>setContactName(e.target.value)} placeholder="Your name or preferred name"/><input type="email" required maxLength={254} value={contactEmail} onChange={e=>setContactEmail(e.target.value)} placeholder="Your email address"/><input required maxLength={140} value={contactSubject} onChange={e=>setContactSubject(e.target.value)} placeholder="Subject"/><textarea required maxLength={3000} rows="4" value={contactMessage} onChange={e=>setContactMessage(e.target.value)} placeholder="Your message"/><small>Please do not include confidential legal documents or sensitive personal information.</small><button className="primary-btn" disabled={busy}>Send message <ArrowRight size={15}/></button></form></div>}
       </section>}
       {notice && <div className="notice" role="status"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={15}/></button></div>}
     </main>
