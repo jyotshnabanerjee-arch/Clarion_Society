@@ -25,6 +25,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: Dependency security audit
+        run: npm audit --audit-level=high
       - name: Unit tests
         run: npm test
       - name: Lint source and tests
