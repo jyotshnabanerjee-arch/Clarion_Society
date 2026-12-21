@@ -23,25 +23,31 @@ export default function FounderDashboard({ supabase, user, profile }) {
   const [newArticle, setNewArticle] = useState({ title: '', summary: '', body: '', section: 'journal' })
 
   const loadDashboard = useCallback(async () => {
-    if (!supabase || !user) return
+    if (!supabase || !user) { setLoading(false); return }
     setLoading(true)
-    const [articleResult, submissionResult, approvalResult] = await Promise.all([
-      supabase.from('articles').select('id,title,slug,summary,body,section,status,content_version,published_at,created_at').order('updated_at', { ascending: false }),
-      supabase.from('submissions').select('id,title,abstract,content,section,status,reviewer_notes,created_at,author_id').order('created_at', { ascending: false }),
-      supabase.from('publication_approvals').select('id,article_id,founder_id,article_version,decision,note,created_at'),
-    ])
-    const error = articleResult.error || submissionResult.error || approvalResult.error
-    if (error) setMessage(error.message)
-    setArticles(articleResult.data || [])
-    setSubmissions(submissionResult.data || [])
-    setApprovals(approvalResult.data || [])
-    setLoading(false)
+    try {
+      const [articleResult, submissionResult, approvalResult] = await Promise.all([
+        supabase.from('articles').select('id,title,slug,summary,body,section,status,content_version,published_at,created_at').order('updated_at', { ascending: false }),
+        supabase.from('submissions').select('id,title,abstract,content,section,status,reviewer_notes,created_at,author_id').order('created_at', { ascending: false }),
+        supabase.from('publication_approvals').select('id,article_id,founder_id,article_version,decision,note,created_at'),
+      ])
+      const error = articleResult.error || submissionResult.error || approvalResult.error
+      if (error) throw error
+      setArticles(articleResult.data || [])
+      setSubmissions(submissionResult.data || [])
+      setApprovals(approvalResult.data || [])
+      setMessage('')
+    } catch (error) {
+      setMessage('The founder workspace could not refresh: ' + (error?.message || 'Please try again.'))
+    } finally {
+      setLoading(false)
+    }
   }, [supabase, user])
 
   useEffect(() => { loadDashboard() }, [loadDashboard])
 
   if (!user || profile?.role !== 'founder') {
-    return <section className="founder-dashboard"><div className="fd-denied"><ShieldCheck size={30}/><h2>Founder access required</h2><p>This workspace is reserved for the three Clarion founders.</p></div></section>
+    return <section className="founder-dashboard" data-reveal><div className="fd-denied"><ShieldCheck size={30}/><h2>Founder access required</h2><p>This workspace is reserved for the three Clarion founders.</p></div></section>
   }
 
   const currentApprovals = (article) => approvals.filter(item => item.article_id === article.id && item.article_version === article.content_version)
@@ -52,68 +58,81 @@ export default function FounderDashboard({ supabase, user, profile }) {
   async function recordDecision(article, decision) {
     setBusyId(article.id)
     setMessage('')
-    const { error } = await supabase.from('publication_approvals').upsert({
-      article_id: article.id,
-      founder_id: user.id,
-      article_version: article.content_version,
-      decision,
-      note: notes[article.id] || null,
-    }, { onConflict: 'article_id,founder_id,article_version' })
-    setBusyId('')
-    if (error) setMessage(error.message)
-    else {
+    try {
+      const { error } = await supabase.from('publication_approvals').upsert({
+        article_id: article.id,
+        founder_id: user.id,
+        article_version: article.content_version,
+        decision,
+        note: notes[article.id] || null,
+      }, { onConflict: 'article_id,founder_id,article_version' })
+      if (error) throw error
       setMessage(decision === 'approve' ? 'Your approval has been recorded for this version.' : 'Your request for changes has been recorded.')
       await loadDashboard()
+    } catch (error) {
+      setMessage(error?.message || 'Your decision could not be saved. Please try again.')
+    } finally {
+      setBusyId('')
     }
   }
 
   async function publishArticle(article) {
     setBusyId(article.id)
     setMessage('')
-    const { error } = await supabase.from('articles').update({ status: 'published', published_at: new Date().toISOString() }).eq('id', article.id)
-    setBusyId('')
-    if (error) setMessage(error.message)
-    else {
+    try {
+      const { error } = await supabase.from('articles').update({ status: 'published', published_at: new Date().toISOString() }).eq('id', article.id)
+      if (error) throw error
       setMessage('Article published. The database confirmed all three founder approvals.')
       await loadDashboard()
+    } catch (error) {
+      setMessage(error?.message || 'Publication was blocked. Check that all three founders approved this exact version.')
+    } finally {
+      setBusyId('')
     }
   }
 
   async function createArticle(event) {
     event.preventDefault()
     setBusyId('new-article')
-    const slugBase = newArticle.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    const title = newArticle.title.trim()
+    const slugBase = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
     const slug = `${slugBase}-${Date.now().toString().slice(-6)}`
-    const { error } = await supabase.from('articles').insert({
-      title: newArticle.title,
-      slug,
-      summary: newArticle.summary,
-      body: newArticle.body,
-      section: newArticle.section,
-      author_id: user.id,
-      status: 'in_review',
-    })
-    setBusyId('')
-    if (error) setMessage(error.message)
-    else {
+    try {
+      const { error } = await supabase.from('articles').insert({
+        title,
+        slug,
+        summary: newArticle.summary.trim(),
+        body: newArticle.body.trim(),
+        section: newArticle.section,
+        author_id: user.id,
+        status: 'in_review',
+      })
+      if (error) throw error
       setMessage('Article draft created in the approval queue.')
       setNewArticle({ title: '', summary: '', body: '', section: 'journal' })
       setArticleForm(false)
       await loadDashboard()
+    } catch (error) {
+      setMessage(error?.message || 'The article could not be added to review.')
+    } finally {
+      setBusyId('')
     }
   }
 
   async function updateSubmission(submission, status) {
     setBusyId(submission.id)
-    const { error } = await supabase.from('submissions').update({
-      status,
-      reviewer_notes: notes[submission.id] || submission.reviewer_notes || null,
-    }).eq('id', submission.id)
-    setBusyId('')
-    if (error) setMessage(error.message)
-    else {
+    try {
+      const { error } = await supabase.from('submissions').update({
+        status,
+        reviewer_notes: notes[submission.id] || submission.reviewer_notes || null,
+      }).eq('id', submission.id)
+      if (error) throw error
       setMessage('Submission status updated.')
       await loadDashboard()
+    } catch (error) {
+      setMessage(error?.message || 'Submission status could not be updated.')
+    } finally {
+      setBusyId('')
     }
   }
 
@@ -123,7 +142,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
       <button className="fd-refresh" onClick={loadDashboard} disabled={loading}><RefreshCw size={15}/> Refresh</button>
     </div>
     <div className="fd-rule"><ShieldCheck size={17}/> Three-founder publication rule: every published article must have three approvals for its current version.</div>
-    <div className="fd-stats">
+    <div className="fd-stats" data-reveal>
       <div><span>IN REVIEW</span><strong>{pendingArticles.length}</strong></div>
       <div><span>NEW SUBMISSIONS</span><strong>{pendingSubmissions.length}</strong></div>
       <div><span>PUBLISHED</span><strong>{articles.filter(a => a.status === 'published').length}</strong></div>
@@ -151,7 +170,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
           const votes = currentApprovals(article)
           const myVote = votes.find(vote => vote.founder_id === user.id)
           const allApproved = votes.filter(vote => vote.decision === 'approve').length === 3
-          return <article className="fd-article" key={article.id}>
+          return <article className="fd-article" data-reveal key={article.id}>
             <div className="fd-article-head"><div><span className="fd-tag">{article.section.replaceAll('-', ' ')}</span><h2>{article.title}</h2><p>Version {article.content_version} · {article.status.replace('_',' ')}</p></div><span className="fd-votes">{votes.filter(v => v.decision === 'approve').length}/3 approvals</span></div>
             <p className="fd-summary">{article.summary}</p>
             <div className="fd-vote-list">{[0,1,2].map((index) => {
@@ -169,7 +188,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
         {!articles.length && <p className="fd-empty">No articles have been created yet.</p>}
       </div>}
       {tab === 'submissions' && <div className="fd-list">
-        {submissions.map(submission => <article className="fd-submission" key={submission.id}>
+        {submissions.map(submission => <article className="fd-submission" data-reveal key={submission.id}>
           <div><span className="fd-tag">{sections.find(([value]) => value === submission.section)?.[1] || submission.section}</span><h2>{submission.title}</h2><p>{submission.abstract || submission.content.slice(0,240)}</p><small>Received {new Date(submission.created_at).toLocaleDateString()} · {submission.status.replace('_',' ')}</small></div>
           <textarea value={notes[submission.id] ?? submission.reviewer_notes ?? ''} onChange={e => setNotes(current => ({...current, [submission.id]:e.target.value}))} placeholder="Editorial feedback (optional)"/>
           <div className="fd-actions-inline">
