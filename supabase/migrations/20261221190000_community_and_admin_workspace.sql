@@ -7,7 +7,7 @@ create table if not exists public.member_cards (
  bio text not null default '' check (char_length(bio)<=450),
  interests text not null default '' check (char_length(interests)<=180),
  visibility text not null default 'private' check (visibility in ('private','public')),
- portfolio_items jsonb not null default '[]'::jsonb check (jsonb_typeof(portfolio_items)='array'),
+ portfolio_items jsonb not null default '[]'::jsonb check (jsonb_typeof(portfolio_items)='array' and jsonb_array_length(portfolio_items)<=10),
  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
 create table if not exists public.community_projects (
