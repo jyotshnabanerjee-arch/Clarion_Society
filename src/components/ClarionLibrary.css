@@ -67,3 +67,5 @@
 .library-card button:hover,.library-upload-trigger:hover,.library-manage-actions button:hover{transform:translateY(-1px)}
 
 .library-approval-note{grid-column:1/-1;display:flex;align-items:flex-start;gap:9px;padding:12px 14px;background:#f4f1e9;border:1px solid #e5dfd2;color:#6f674f;font-size:10px;line-height:1.6}.library-approval-note svg{flex:none;color:#9a8150}.library-awaiting-approval{align-self:center;font-size:9px;color:#8b754c}
+
+.library-current-file{grid-column:1/-1;display:flex;align-items:center;gap:9px;padding:12px 14px;background:#f5f2eb;border:1px solid var(--line);font-size:10px;color:var(--muted)}
