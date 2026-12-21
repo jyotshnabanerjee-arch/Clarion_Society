@@ -42,7 +42,7 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 **Status: base workflows implemented; upload security work remains**
 
-- Test article submission, required source links, jurisdiction/source-check metadata and the three-founder gate.
+- Test article submission, required source links, jurisdiction/source-check metadata, immutable version increments and the three-founder gate.
 - Test Library upload, draft/publish, signed access, unpublish and deletion across different editor accounts.
 - Add server-side file-byte signature checks before upload acceptance.
 - Add malware scanning or a documented manual quarantine/review process before files become public.
@@ -95,7 +95,7 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 ## Current live project facts
 
-- Supabase has the initial schema, Library, learning progress, community workspace, three-founder publication gate, creator foreign-key indexes and article source-review validation applied.
+- Supabase has the initial schema, Library, learning progress, community workspace, three-founder publication gate, creator foreign-key indexes, article source-review validation and server-controlled article versions applied.
 - Browser-facing database roles have had dangerous broad table privileges removed.
 - The connected Auth project currently has no registered users, so role-based runtime testing is pending.
 - No code has been merged to `main` and no public deployment has been made.
