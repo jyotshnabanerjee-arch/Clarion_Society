@@ -31,7 +31,8 @@ Deno.serve(async request=>{
   if(!authorization?.startsWith("Bearer ")||!url||!anonKey)return respond({error:"Sign in with an authorised editor or founder account."},401,headers);
   try{
     const client=createClient(url,anonKey,{global:{headers:{Authorization:authorization}},auth:{persistSession:false,autoRefreshToken:false}});
-    const {data:userData,error:userError}=await client.auth.getUser();
+    const accessToken=authorization.slice(7);
+    const {data:userData,error:userError}=await client.auth.getUser(accessToken);
     if(userError||!userData.user)return respond({error:"Your session could not be verified. Sign in again."},401,headers);
     const {data:profile,error:profileError}=await client.from("profiles").select("role").eq("id",userData.user.id).single();
     if(profileError||!["editor","founder"].includes(profile?.role))return respond({error:"Only authorised editors and founders can upload Library resources."},403,headers);
@@ -45,7 +46,9 @@ Deno.serve(async request=>{
     const bytes=new Uint8Array(await file.arrayBuffer());
     if(!validateBytes(bytes,extension))return respond({error:"The file contents do not match the selected document format."},400,headers);
     const title=String(form.get("title")||"").trim(),description=String(form.get("description")||"").trim(),category=String(form.get("category")||"").trim(),resourceType=String(form.get("resource_type")||"other").trim(),jurisdiction=String(form.get("jurisdiction")||"").trim(),sourceUrl=String(form.get("source_url")||"").trim();
-    if(title.length<2||title.length>140||description.length>600||category.length<2||category.length>80||jurisdiction.length<2||jurisdiction.length>60||!["judgment","legislation","article","report","guide","other"].includes(resourceType))
+    const allowedCategories=["Constitutional Law","Criminal Law","Civil Law","International Law","Human Rights","Public Policy","Legal Education","Other"];
+    const allowedJurisdictions=["India","United Kingdom","International","Comparative","Other"];
+    if(title.length<2||title.length>140||description.length>600||!allowedCategories.includes(category)||!allowedJurisdictions.includes(jurisdiction)||!["judgment","legislation","article","report","guide","other"].includes(resourceType))
       return respond({error:"Please check the resource title, description, subject, type and jurisdiction."},400,headers);
     if(sourceUrl){if(sourceUrl.length>2048)return respond({error:'The source URL is too long.'},400,headers);try{const parsed=new URL(sourceUrl);if(!["http:","https:"].includes(parsed.protocol))throw new Error("Invalid protocol");}catch{return respond({error:"The source URL must be a valid HTTP or HTTPS address."},400,headers);}}
     const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").replace(/^-+|-+$/g,"").slice(-100)||"resource";
