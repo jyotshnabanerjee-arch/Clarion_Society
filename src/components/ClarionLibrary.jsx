@@ -211,8 +211,8 @@ export default function ClarionLibrary({ supabase, user, profile, onNotice, onSi
     }
   }
 
-  return <section className="clarion-library">
-    <div className="library-intro">
+  return <section className="clarion-library" data-reveal>
+    <div className="library-intro" data-reveal>
       <div className="library-intro-mark"><BookOpen size={25}/></div>
       <div><span className="library-kicker">RESEARCH RESOURCE CENTRE</span><h2>A library built <em>by Clarion.</em></h2><p>Browse and organise research materials uploaded by authorised Clarion editors. Resources are added directly through this website.</p></div>
       <div className="library-count"><strong>{publishedCount}</strong><span>published resources</span></div>
@@ -241,7 +241,7 @@ export default function ClarionLibrary({ supabase, user, profile, onNotice, onSi
     </form>}
 
     <div className="library-results-head"><div><span className="library-kicker">THE COLLECTION</span><h3>{query||category!=='all'||kind!=='all'?'Search results':'Browse resources'}</h3></div><span>{visible.length} {visible.length===1?'item':'items'}</span></div>
-    {loading?<div className="library-empty"><RefreshCw size={22}/><h3>Loading the library</h3><p>Retrieving available resources.</p></div>:visible.length===0?<div className="library-empty"><FolderOpen size={27}/><h3>{resources.length?'No matching resources':'The library is ready for its first upload.'}</h3><p>{resources.length?'Try changing your search or filters.':'No legal content has been added yet. Authorised editors can upload documents directly from this page.'}</p>{canManage&&<button className="library-upload-trigger" onClick={()=>setShowUpload(true)}><UploadCloud size={15}/> Upload the first resource</button>}</div>:<div className="library-grid">{visible.map(item=><article className="library-card" key={item.id}>
+    {loading?<div className="library-empty"><RefreshCw size={22}/><h3>Loading the library</h3><p>Retrieving available resources.</p></div>:visible.length===0?<div className="library-empty"><FolderOpen size={27}/><h3>{resources.length?'No matching resources':'The library is ready for its first upload.'}</h3><p>{resources.length?'Try changing your search or filters.':'No legal content has been added yet. Authorised editors can upload documents directly from this page.'}</p>{canManage&&<button className="library-upload-trigger" onClick={()=>setShowUpload(true)}><UploadCloud size={15}/> Upload the first resource</button>}</div>:<div className="library-grid">{visible.map(item=><article className="library-card" data-reveal key={item.id}>
       <div className="library-card-top"><span className="library-file-icon"><FileText size={19}/></span><span className={'library-status '+item.status}>{item.status}</span></div>
       <span className="library-card-meta">{item.category} · {item.jurisdiction}</span><h4>{item.title}</h4><p>{item.description||'No description provided.'}</p>
       <div className="library-card-bottom"><span>{TYPE_LABELS[item.resource_type]||'Resource'}{item.file_size? ' · '+(item.file_size/1024/1024).toFixed(1)+' MB':''}</span><button onClick={()=>openResource(item)}><Download size={14}/> Open file</button>{item.source_url&&<a href={item.source_url} target="_blank" rel="noopener noreferrer"><ExternalLink size={13}/> Source</a>}</div>
