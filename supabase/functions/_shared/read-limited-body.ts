@@ -5,7 +5,7 @@ export class RequestBodyTooLargeError extends Error {
   }
 }
 
-export async function readLimitedBody(request: Request, maxBytes: number): Promise<Uint8Array> {
+export async function readLimitedBody(request: Request, maxBytes: number): Promise<ArrayBuffer> {
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
     throw new RangeError('maxBytes must be a non-negative safe integer')
   }
@@ -18,7 +18,7 @@ export async function readLimitedBody(request: Request, maxBytes: number): Promi
     }
   }
 
-  if (!request.body) return new Uint8Array()
+  if (!request.body) return new ArrayBuffer(0)
 
   const reader = request.body.getReader()
   const chunks: Uint8Array[] = []
@@ -47,5 +47,5 @@ export async function readLimitedBody(request: Request, maxBytes: number): Promi
     body.set(chunk, offset)
     offset += chunk.byteLength
   }
-  return body
+  return body.buffer
 }
