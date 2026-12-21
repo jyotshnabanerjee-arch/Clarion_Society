@@ -17,19 +17,20 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 ## Priority 1 — Founder onboarding and governance
 
-**Status: database gate applied; account onboarding pending**
+**Status: database gate applied and transaction-tested; account onboarding pending**
 
 - Three founders create Auth accounts.
 - A trusted administrator verifies each account and assigns the founder role; no client-side role promotion.
 - Test founder dashboard access with three separate accounts.
-- Test approval, request-changes, article-version invalidation and publish-blocking behaviour.
+- Database transaction tests for approval, request-changes, approval-transfer protection, version invalidation and publish-blocking have passed.
+- Complete browser-level tests after the three founder accounts are onboarded.
 - Confirm that exactly three founder profiles exist before any article can be published.
 
 **Release gate:** all three founders can review and approve the same article, Moot Court or Library resource version; any content edit resets the approval requirement.
 
 ## Priority 2 — Member and community workflows
 
-**Status: schema and UI implemented; runtime tests pending**
+**Status: schema and UI implemented; browser-level runtime tests pending**
 
 - Test private-by-default member cards and opt-in public visibility.
 - Test project proposal review and applications.
