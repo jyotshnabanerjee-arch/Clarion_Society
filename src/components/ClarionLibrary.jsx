@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { BookOpen, Search, UploadCloud, FileText, Download, ExternalLink, SlidersHorizontal, X, FolderOpen, ShieldCheck, RefreshCw } from 'lucide-react'
+import './ClarionLibrary.css'
+
+const BUCKET = 'clarion-library'
+const MAX_FILE_SIZE = 20 * 1024 * 1024
+const ALLOWED_TYPES = new Set(['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','text/plain'])
+const TYPE_LABELS = { judgment:'Judgment', legislation:'Legislation', article:'Research paper', report:'Report', guide:'Study guide', other:'Other' }
+const CATEGORIES = ['Constitutional Law','Criminal Law','Civil Law','International Law','Human Rights','Public Policy','Legal Education','Other']
+const JURISDICTIONS = ['India','United Kingdom','International','Comparative','Other']
+
+export default function ClarionLibrary({ supabase, user, profile, onNotice, onSignIn }) {
+  const canManage = ['founder','editor'].includes(profile?.role)
+  const [resources,setResources] = useState([])
+  const [loading,setLoading] = useState(true)
+  const [query,setQuery] = useState('')
+  const [category,setCategory] = useState('all')
+  const [kind,setKind] = useState('all')
+  const [showUpload,setShowUpload] = useState(false)
+  const [busy,setBusy] = useState(false)
+  const [upload,setUpload] = useState({title:'',description:'',category:CATEGORIES[0],resource_type:'other',jurisdiction:'India',source_url:'',status:'draft',file:null})
+
+  const refresh = useCallback(async () => {
+    if (!supabase) { setResources([]); setLoading(false); return }
+    setLoading(true)
+    let request = supabase.from('library_resources').select('id,title,description,category,resource_type,jurisdiction,source_url,file_name,mime_type,file_size,storage_path,status,created_at,created_by').order('created_at',{ascending:false})
+    if (!canManage) request = request.eq('status','published')
+    const {data,error} = await request
+    if (error) onNotice?.('The Clarion Library could not load: '+error.message)
+    else setResources(data || [])
+    setLoading(false)
+  },[supabase,canManage,onNotice])
+
+  useEffect(()=>{refresh()},[refresh])
+
+  const visible = useMemo(()=>resources.filter(item=>{
+    const haystack = [item.title,item.description,item.category,item.resource_type,item.jurisdiction].join(' ').toLowerCase()
+    return haystack.includes(query.toLowerCase()) && (category==='all'||item.category===category) && (kind==='all'||item.resource_type===kind)
+  }),[resources,query,category,kind])
+
+  function updateUpload(key,value){setUpload(current=>({...current,[key]:value}))}
+
+  async function submitUpload(event){
+    event.preventDefault()
+    if(!user){onSignIn?.();onNotice?.('Sign in with an authorised editor or founder account to upload resources.');return}
+    if(!canManage){onNotice?.('Only authorised Clarion editors and founders can upload library resources.');return}
+    if(!supabase){onNotice?.('The library is not connected to Supabase yet.');return}
+    const file=upload.file
+    if(!file){onNotice?.('Choose a PDF, Word document or text file first.');return}
+    if(!ALLOWED_TYPES.has(file.type)){onNotice?.('Unsupported file type. Upload a PDF, DOC, DOCX or TXT file.');return}
+    if(file.size>MAX_FILE_SIZE){onNotice?.('The file is larger than the 20 MB limit.');return}
+    setBusy(true)
+    const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(-100) || 'resource'
+    const path=user.id+'/'+crypto.randomUUID()+'-'+safeName
+    const {error:uploadError}=await supabase.storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:false})
+    if(uploadError){setBusy(false);onNotice?.('Upload failed: '+uploadError.message);return}
+    const {error:insertError}=await supabase.from('library_resources').insert({
+      title:upload.title.trim(),description:upload.description.trim(),category:upload.category,
+      resource_type:upload.resource_type,jurisdiction:upload.jurisdiction,
+      source_url:upload.source_url.trim()||null,file_name:file.name,mime_type:file.type,file_size:file.size,
+      storage_path:path,status:upload.status,created_by:user.id
+    })
+    if(insertError){
+      await supabase.storage.from(BUCKET).remove([path])
+      setBusy(false);onNotice?.('The file uploaded, but its library record could not be saved: '+insertError.message);return
+    }
+    setBusy(false)
+    setUpload({title:'',description:'',category:CATEGORIES[0],resource_type:'other',jurisdiction:'India',source_url:'',status:'draft',file:null})
+    setShowUpload(false)
+    onNotice?.(upload.status==='published'?'Resource uploaded and published.':'Resource uploaded and saved as a draft.')
+    refresh()
+  }
+
+  async function openResource(item){
+    if(item.source_url){window.open(item.source_url,'_blank','noopener,noreferrer');return}
+    const {data,error}=await supabase.storage.from(BUCKET).createSignedUrl(item.storage_path,60)
+    if(error){onNotice?.('This file could not be opened: '+error.message);return}
+    window.open(data.signedUrl,'_blank','noopener,noreferrer')
+  }
+
+  async function changeStatus(item,status){
+    const {error}=await supabase.from('library_resources').update({status}).eq('id',item.id)
+    if(error) onNotice?.('Resource status could not be updated: '+error.message)
+    else {onNotice?.(status==='published'?'Resource published.':'Resource saved as a draft.');refresh()}
+  }
+
+  async function removeResource(item){
+    if(!window.confirm('Remove this library resource? This also deletes its uploaded file.'))return
+    const {error}=await supabase.from('library_resources').delete().eq('id',item.id)
+    if(error){onNotice?.('Resource could not be removed: '+error.message);return}
+    await supabase.storage.from(BUCKET).remove([item.storage_path])
+    onNotice?.('Resource removed from the library.')
+    refresh()
+  }
+
+  return <section className="clarion-library">
+    <div className="library-intro">
+      <div className="library-intro-mark"><BookOpen size={25}/></div>
+      <div><span className="library-kicker">RESEARCH RESOURCE CENTRE</span><h2>A library built <em>by Clarion.</em></h2><p>Browse and organise research materials uploaded by authorised Clarion editors. Resources are added directly through this website.</p></div>
+      <div className="library-count"><strong>{resources.filter(item=>item.status==='published').length}</strong><span>published resources</span></div>
+    </div>
+
+    <div className="library-toolbar">
+      <label className="library-search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search titles, topics or jurisdictions"/></label>
+      <label className="library-filter"><SlidersHorizontal size={15}/><select value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All subjects</option>{CATEGORIES.map(value=><option key={value}>{value}</option>)}</select></label>
+      <label className="library-filter"><select value={kind} onChange={e=>setKind(e.target.value)}><option value="all">All resource types</option>{Object.entries(TYPE_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+      {canManage&&<button className="library-upload-trigger" onClick={()=>setShowUpload(v=>!v)}><UploadCloud size={16}/>{showUpload?'Close uploader':'Upload resource'}</button>}
+    </div>
+
+    {showUpload&&canManage&&<form className="library-upload-panel" onSubmit={submitUpload}>
+      <div className="library-panel-heading"><div><span className="library-kicker">EDITOR WORKSPACE</span><h3>Add a resource</h3><p>Upload a document and enter its catalogue details. Nothing is preloaded.</p></div><button type="button" className="library-close" onClick={()=>setShowUpload(false)} aria-label="Close upload form"><X size={18}/></button></div>
+      <div className="library-form-grid">
+        <label className="wide">Resource title<input required maxLength={140} value={upload.title} onChange={e=>updateUpload('title',e.target.value)} placeholder="Enter the document title"/></label>
+        <label className="wide">Short description<textarea rows="3" maxLength={600} value={upload.description} onChange={e=>updateUpload('description',e.target.value)} placeholder="Add a short description for readers"/></label>
+        <label>Subject<select value={upload.category} onChange={e=>updateUpload('category',e.target.value)}>{CATEGORIES.map(value=><option key={value}>{value}</option>)}</select></label>
+        <label>Resource type<select value={upload.resource_type} onChange={e=>updateUpload('resource_type',e.target.value)}>{Object.entries(TYPE_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+        <label>Jurisdiction<select value={upload.jurisdiction} onChange={e=>updateUpload('jurisdiction',e.target.value)}>{JURISDICTIONS.map(value=><option key={value}>{value}</option>)}</select></label>
+        <label>Official source URL (optional)<input type="url" value={upload.source_url} onChange={e=>updateUpload('source_url',e.target.value)} placeholder="https://…"/></label>
+        <label className="wide library-file-field"><span>Document file <small>PDF, DOC, DOCX or TXT · up to 20 MB</small></span><input required type="file" accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" onChange={e=>updateUpload('file',e.target.files?.[0]||null)}/></label>
+        <label>Visibility<select value={upload.status} onChange={e=>updateUpload('status',e.target.value)}><option value="draft">Save as draft</option><option value="published">Publish immediately</option></select></label>
+      </div>
+      <div className="library-form-actions"><span>Only authorised editors and founders can manage uploads.</span><button className="library-upload-trigger" disabled={busy}>{busy?'Uploading…':'Save resource'} <UploadCloud size={15}/></button></div>
+    </form>}
+
+    <div className="library-results-head"><div><span className="library-kicker">THE COLLECTION</span><h3>{query||category!=='all'||kind!=='all'?'Search results':'Browse resources'}</h3></div><span>{visible.length} {visible.length===1?'item':'items'}</span></div>
+    {loading?<div className="library-empty"><RefreshCw size={22}/><h3>Loading the library</h3><p>Retrieving available resources.</p></div>:visible.length===0?<div className="library-empty"><FolderOpen size={27}/><h3>{resources.length?'No matching resources':'The library is ready for its first upload.'}</h3><p>{resources.length?'Try changing your search or filters.':'No legal content has been added yet. Authorised editors can upload documents directly from this page.'}</p>{canManage&&<button className="library-upload-trigger" onClick={()=>setShowUpload(true)}><UploadCloud size={15}/> Upload the first resource</button>}</div>:<div className="library-grid">{visible.map(item=><article className="library-card" key={item.id}>
+      <div className="library-card-top"><span className="library-file-icon"><FileText size={19}/></span><span className={'library-status '+item.status}>{item.status}</span></div>
+      <span className="library-card-meta">{item.category} · {item.jurisdiction}</span><h4>{item.title}</h4><p>{item.description||'No description provided.'}</p>
+      <div className="library-card-bottom"><span>{TYPE_LABELS[item.resource_type]||'Resource'}{item.file_size? ' · '+(item.file_size/1024/1024).toFixed(1)+' MB':''}</span><button onClick={()=>openResource(item)}><Download size={14}/> Open</button></div>
+      {canManage&&<div className="library-manage-actions">{item.status==='draft'?<button onClick={()=>changeStatus(item,'published')}>Publish</button>:<button onClick={()=>changeStatus(item,'draft')}>Unpublish</button>}<button className="remove" onClick={()=>removeResource(item)}>Remove</button></div>}
+    </article>)}</div>}
+    <div className="library-footnote"><ShieldCheck size={15}/><span>Library uploads are restricted to authorised editors and founders. Published resources are available for educational use; Clarion does not provide legal advice.</span></div>
+  </section>
+}
