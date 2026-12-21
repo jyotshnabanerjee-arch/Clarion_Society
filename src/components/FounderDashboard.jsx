@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Check, Clock3, FileText, RefreshCw, ShieldCheck, XCircle, Gavel } from 'lucide-react'
 import './FounderDashboard.css'
+import { formatSourceLines, parseSourceLines } from '../lib/validation.js'
 
 const sections = [
   ['journal', 'The Clarion Journal'],
@@ -112,24 +113,11 @@ export default function FounderDashboard({ supabase, user, profile }) {
       setMessage('Add the article jurisdiction and the date its sources were last checked.')
       return
     }
-    const sourceLines = newArticle.sources.split(/\r?\n/).map(value => value.trim()).filter(Boolean)
-    if (!sourceLines.length) {
-      setMessage('Add at least one official or reliable source URL before sending an article for review.')
-      return
-    }
     let sources
     try {
-      sources = sourceLines.map(value => {
-        const url = new URL(value)
-        if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Only HTTP and HTTPS source links are accepted.')
-        return { url: url.toString() }
-      })
+      sources = parseSourceLines(newArticle.sources)
     } catch (error) {
       setMessage(error?.message || 'Check the source URLs and try again.')
-      return
-    }
-    if (sources.length > 20) {
-      setMessage('Add no more than 20 source links.')
       return
     }
     setBusyId('new-article')
@@ -180,24 +168,15 @@ export default function FounderDashboard({ supabase, user, profile }) {
 
   async function saveMootCase(event) {
     event.preventDefault()
-    const sourceLines = newMootCase.sources.split(/\r?\n/).map(value => value.trim()).filter(Boolean)
-    if (!sourceLines.length || !newMootCase.last_checked_at || newMootCase.jurisdiction.trim().length < 2) {
-      setMessage('Add a jurisdiction, source-check date and at least one source URL.')
+    if (!newMootCase.last_checked_at || newMootCase.jurisdiction.trim().length < 2) {
+      setMessage('Add a jurisdiction and source-check date.')
       return
     }
     let sources
     try {
-      sources = sourceLines.map(value => {
-        const url = new URL(value)
-        if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Only HTTP and HTTPS source links are accepted.')
-        return { url: url.toString() }
-      })
+      sources = parseSourceLines(newMootCase.sources)
     } catch (error) {
       setMessage(error?.message || 'Check the source URLs and try again.')
-      return
-    }
-    if (sources.length > 20) {
-      setMessage('Add no more than 20 source links.')
       return
     }
     setBusyId('moot-case')
