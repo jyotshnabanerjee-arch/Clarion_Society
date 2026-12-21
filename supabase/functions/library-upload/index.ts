@@ -1,8 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.89.0";
 import { validateBytes } from "./validation.ts";
+import { readLimitedBody, RequestBodyTooLargeError } from "../_shared/read-limited-body.ts";
 
 const allowedOrigins = new Set(["https://jyotshnabanerjee-arch.github.io","http://localhost:5173","http://127.0.0.1:5173"]);
 const maxBytes=20*1024*1024;
+const maxRequestBytes=maxBytes+1024*1024;
 function cors(origin:string|null) {
   const headers:Record<string,string>={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
   if(origin&&allowedOrigins.has(origin))headers["Access-Control-Allow-Origin"]=origin;
@@ -28,7 +30,10 @@ Deno.serve(async request=>{
     const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
     const {data:profile,error:profileError}=await admin.from("profiles").select("role").eq("id",userData.user.id).single();
     if(profileError||!["editor","founder"].includes(profile?.role))return respond({error:"Only authorised editors and founders can upload Library resources."},403,headers);
-    const form=await request.formData(),file=form.get("file");
+
+    // Enforce the cap while streaming, before multipart parsing can allocate an unbounded body.
+    const requestBytes=await readLimitedBody(request,maxRequestBytes);
+    const form=await new Response(requestBytes).formData(),file=form.get("file");
     if(!(file instanceof File))return respond({error:"Choose a document file first."},400,headers);
     if(file.size<1||file.size>maxBytes||file.name.length>180)return respond({error:"The file must be non-empty, no larger than 20 MB, and have a filename of 180 characters or fewer."},400,headers);
     const extension=file.name.split(".").pop()?.toLowerCase()||"";
@@ -53,5 +58,8 @@ Deno.serve(async request=>{
     }).select("id,title,status,content_version").single();
     if(insertError){await admin.storage.from("clarion-library").remove([storagePath]);return respond({error:"The document uploaded but its catalogue record could not be saved. Please try again."},400,headers);}
     return respond({ok:true,resource},201,headers);
-  }catch{return respond({error:"The upload could not be processed. Please check the file and try again."},400,headers);}
+  }catch(error){
+    if(error instanceof RequestBodyTooLargeError)return respond({error:"The upload request is too large. The document limit is 20 MB."},413,headers);
+    return respond({error:"The upload could not be processed. Please check the file and try again."},400,headers);
+  }
 });
