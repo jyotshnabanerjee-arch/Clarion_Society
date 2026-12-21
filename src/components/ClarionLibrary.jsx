@@ -1,10 +1,19 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { BookOpen, Search, UploadCloud, FileText, Download, ExternalLink, SlidersHorizontal, X, FolderOpen, ShieldCheck, RefreshCw } from 'lucide-react'
 import './ClarionLibrary.css'
 
 const BUCKET = 'clarion-library'
 const MAX_FILE_SIZE = 20 * 1024 * 1024
 const PAGE_SIZE = 30
+const RESOURCE_SELECT = 'id,title,description,category,resource_type,jurisdiction,source_url,file_name,mime_type,file_size,storage_path,status,created_at,created_by'
+
+function applyLibraryFilters(request, query, category, kind) {
+  if (category !== 'all') request = request.eq('category', category)
+  if (kind !== 'all') request = request.eq('resource_type', kind)
+  const term = query.trim().replace(/[^\\p{L}\\p{N}\\s_-]/gu, ' ').replace(/\\s+/g, ' ').trim()
+  if (term) request = request.or(['title','description','category','jurisdiction'].map(field => field+'.ilike.%'+term+'%').join(','))
+  return request
+}
 const ALLOWED_TYPES = new Set(['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','text/plain'])
 const ALLOWED_EXTENSIONS = new Set(['pdf','doc','docx','txt'])
 const TYPE_LABELS = { judgment:'Judgment', legislation:'Legislation', article:'Research paper', report:'Report', guide:'Study guide', other:'Other' }
@@ -33,6 +42,8 @@ export default function ClarionLibrary({ supabase, user, profile, onNotice, onSi
   const [loading,setLoading] = useState(true)
   const [loadingMore,setLoadingMore] = useState(false)
   const [hasMore,setHasMore] = useState(false)
+  const [publishedCount,setPublishedCount] = useState(0)
+  const requestGeneration = useRef(0)
   const [query,setQuery] = useState('')
   const [category,setCategory] = useState('all')
   const [kind,setKind] = useState('all')
@@ -41,50 +52,66 @@ export default function ClarionLibrary({ supabase, user, profile, onNotice, onSi
   const [upload,setUpload] = useState(EMPTY_UPLOAD)
 
   const refresh = useCallback(async () => {
-    if (!supabase) { setResources([]); setLoading(false); return }
+    const generation = ++requestGeneration.current
+    if (!supabase) {
+      setResources([])
+      setPublishedCount(0)
+      setHasMore(false)
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setResources([])
     setHasMore(false)
     try {
-      let request = supabase.from('library_resources').select('id,title,description,category,resource_type,jurisdiction,source_url,file_name,mime_type,file_size,storage_path,status,created_at,created_by').order('created_at',{ascending:false}).range(0,PAGE_SIZE-1)
+      let request = supabase.from('library_resources').select(RESOURCE_SELECT)
+        .order('created_at',{ascending:false}).range(0,PAGE_SIZE-1)
       if (!canManage) request = request.eq('status','published')
-      const {data,error} = await request
-      if (error) throw error
-      const rows = data || []
+      request = applyLibraryFilters(request,query,category,kind)
+      const countRequest = supabase.from('library_resources').select('id',{count:'exact',head:true}).eq('status','published')
+      const [pageResult,countResult] = await Promise.all([request,countRequest])
+      if (pageResult.error) throw pageResult.error
+      if (generation !== requestGeneration.current) return
+      const rows = pageResult.data || []
       setResources(rows)
       setHasMore(rows.length === PAGE_SIZE)
+      setPublishedCount(countResult.error ? rows.filter(item=>item.status==='published').length : (countResult.count || 0))
     } catch (error) {
-      onNotice?.('The Clarion Library could not load: '+(error?.message || 'Unexpected error.'))
-      setResources([])
+      if (generation === requestGeneration.current) {
+        onNotice?.('The Clarion Library could not load: '+(error?.message || 'Unexpected error.'))
+        setResources([])
+        setPublishedCount(0)
+      }
     } finally {
-      setLoading(false)
+      if (generation === requestGeneration.current) setLoading(false)
     }
-  },[supabase,canManage,onNotice])
+  },[supabase,canManage,onNotice,query,category,kind])
 
   useEffect(()=>{refresh()},[refresh])
 
   async function loadMore(){
     if (!supabase || loadingMore || !hasMore) return
+    const generation = requestGeneration.current
     setLoadingMore(true)
     try {
-      let request = supabase.from('library_resources').select('id,title,description,category,resource_type,jurisdiction,source_url,file_name,mime_type,file_size,storage_path,status,created_at,created_by').order('created_at',{ascending:false}).range(resources.length,resources.length+PAGE_SIZE-1)
+      let request = supabase.from('library_resources').select(RESOURCE_SELECT)
+        .order('created_at',{ascending:false}).range(resources.length,resources.length+PAGE_SIZE-1)
       if (!canManage) request = request.eq('status','published')
+      request = applyLibraryFilters(request,query,category,kind)
       const {data,error} = await request
       if (error) throw error
+      if (generation !== requestGeneration.current) return
       const rows = data || []
       setResources(current=>[...current,...rows])
       setHasMore(rows.length === PAGE_SIZE)
     } catch(error) {
-      onNotice?.('More library resources could not be loaded: '+(error?.message || 'Unexpected error.'))
+      if (generation === requestGeneration.current) onNotice?.('More library resources could not be loaded: '+(error?.message || 'Unexpected error.'))
     } finally {
-      setLoadingMore(false)
+      if (generation === requestGeneration.current) setLoadingMore(false)
     }
   }
 
-  const visible = useMemo(()=>resources.filter(item=>{
-    const haystack = [item.title,item.description,item.category,item.resource_type,item.jurisdiction].join(' ').toLowerCase()
-    return haystack.includes(query.trim().toLowerCase()) && (category==='all'||item.category===category) && (kind==='all'||item.resource_type===kind)
-  }),[resources,query,category,kind])
+  const visible = resources
 
   function updateUpload(key,value){setUpload(current=>({...current,[key]:value}))}
 
@@ -187,7 +214,7 @@ export default function ClarionLibrary({ supabase, user, profile, onNotice, onSi
     <div className="library-intro">
       <div className="library-intro-mark"><BookOpen size={25}/></div>
       <div><span className="library-kicker">RESEARCH RESOURCE CENTRE</span><h2>A library built <em>by Clarion.</em></h2><p>Browse and organise research materials uploaded by authorised Clarion editors. Resources are added directly through this website.</p></div>
-      <div className="library-count"><strong>{resources.filter(item=>item.status==='published').length}</strong><span>published resources</span></div>
+      <div className="library-count"><strong>{publishedCount}</strong><span>published resources</span></div>
     </div>
 
     <div className="library-toolbar">
