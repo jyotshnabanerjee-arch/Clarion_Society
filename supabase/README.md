@@ -38,7 +38,7 @@ Article records in review or published must include at least one validated HTTP/
 - RLS is enabled on all public application tables.
 - Browser-facing roles do not have TRUNCATE, TRIGGER or REFERENCES privileges on public tables.
 - The Library bucket is private; access uses short-lived signed URLs.
-- Library uploads use an authenticated Edge Function to validate file signatures and enforce the 20 MB limit before private Storage upload. Antivirus/malware scanning is not implemented; keep the manual review boundary and do not claim files are malware-free.
+- Library uploads use an authenticated Edge Function to verify the caller, validate PDF/DOC/DOCX/TXT container signatures and enforce the 20 MB limit before private Storage upload. DOCX validation checks the ZIP central directory and required Office entries; it is not malware scanning. Antivirus/malware scanning is not implemented; keep the manual review boundary and do not claim files are malware-free.
 - Never expose the service-role or secret key in the Vite client.
 
 ## Edge Functions
@@ -54,4 +54,4 @@ See `supabase/migrations/` for the versioned SQL files. The latest live versions
 
 ## Environment
 
-Use `.env.example` as the template. Only the project URL and publishable key are intended for the Vite client.
+Use `.env.example` as the template. Only the project URL and publishable key are intended for the Vite client. The Vite build is configured for the GitHub Pages project path `/Clarion_Society/`. Before enabling signups, set the Supabase Auth Site URL to `https://jyotshnabanerjee-arch.github.io/Clarion_Society/` and add that exact URL plus `http://localhost:5173/**` to the allowed redirect URLs. The connector used for this code audit does not expose the Auth URL-configuration settings, so this dashboard step remains manual.
