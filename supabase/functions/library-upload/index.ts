@@ -33,7 +33,9 @@ Deno.serve(async request=>{
 
     // Enforce the cap while streaming, before multipart parsing can allocate an unbounded body.
     const requestBytes=await readLimitedBody(request,maxRequestBytes);
-    const form=await new Response(requestBytes).formData(),file=form.get("file");
+    const contentType=request.headers.get("content-type")||"";
+    if(!/^multipart\\/form-data;\\s*boundary=/i.test(contentType))return respond({error:"The upload request must use multipart form data."},400,headers);
+    const form=await new Response(requestBytes,{headers:{"Content-Type":contentType}}).formData(),file=form.get("file");
     if(!(file instanceof File))return respond({error:"Choose a document file first."},400,headers);
     if(file.size<1||file.size>maxBytes||file.name.length>180)return respond({error:"The file must be non-empty, no larger than 20 MB, and have a filename of 180 characters or fewer."},400,headers);
     const extension=file.name.split(".").pop()?.toLowerCase()||"";
