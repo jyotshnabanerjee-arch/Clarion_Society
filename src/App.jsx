@@ -43,6 +43,7 @@ function App() {
   const [notice,setNotice] = useState('')
   const [articles,setArticles] = useState(demoArticles)
   const [forumPosts,setForumPosts] = useState([])
+  const [mootCases,setMootCases] = useState([])
   const [showSubmit,setShowSubmit] = useState(false)
   const [draftTitle,setDraftTitle] = useState('')
   const [draftBody,setDraftBody] = useState('')
@@ -64,6 +65,7 @@ function App() {
       supabase.from('articles').select('id,title,summary,section,published_at,slug').eq('section',section).eq('status','published').order('published_at',{ascending:false})
         .then(({data,error}) => { if (!error && data) setArticles(data.length ? data : demoArticles.filter(a=>a.section===section)) })
     }
+    if (page === 'moot-court') supabase.from('moot_cases').select('id,title,summary,problem,jurisdiction').eq('status','published').order('created_at',{ascending:false}).then(({data,error}) => { if (!error && data) setMootCases(data) })
     if (page === 'forum') supabase.from('forum_posts').select('id,title,body,topic,created_at').eq('status','visible').order('created_at',{ascending:false}).limit(30)
       .then(({data,error}) => { if (!error && data) setForumPosts(data) })
   }, [page])
@@ -88,7 +90,7 @@ function App() {
     if (!user) { setAuthOpen(true); setNotice('Sign in to submit work.'); return }
     if (!supabase) return
     setBusy(true)
-    const {error} = await supabase.from('submissions').insert({author_id:user.id,title:draftTitle,content:draftBody,section:page==='juris-guide'?'juris-guide':page==='case-files'?'case-files':page==='world-affairs'?'world-affairs':'journal'})
+    const {error} = await supabase.from('submissions').insert({author_id:user.id,title:draftTitle,content:draftBody,section:page==='juris-guide'?'juris-guide':page==='case-files'||page==='moot-court'?'case-files':page==='world-affairs'?'world-affairs':'journal'})
     setBusy(false)
     setNotice(error ? error.message : 'Your submission has been sent for review.')
     if (!error) { setDraftTitle(''); setDraftBody(''); setShowSubmit(false) }
@@ -135,7 +137,7 @@ function App() {
       </> : <section className="page-wrap">
         <div className="page-hero"><div className="eyebrow"><span/> CLARION / {page.toUpperCase().replaceAll('-',' ')}</div><h1>{pageCopy[page]?.[0] || 'Explore Clarion'}</h1><p>{pageCopy[page]?.[1]}</p></div>
         {page==='about' ? <div className="about-content"><div><span className="card-tag">OUR IDENTITY</span><h2>Curiosity, guided by <em>integrity.</em></h2><p>Clarion Legal Society is an independent, student-led organisation founded by three students with a profound interest in law, justice and society. We aim to make legal knowledge accessible and create opportunities for young people to explore the law through research, discussion and responsible publication.</p><p>Our work is educational. Clarion is not a law firm or legal consultancy and does not provide legal advice.</p></div><div className="values-list">{['Intellectual curiosity','Integrity and accountability','Accessibility of legal knowledge','Collaboration and respectful dialogue','Justice and civic awareness'].map((v,i)=><div key={v}><span>0{i+1}</span>{v}</div>)}</div></div>
-        : page==='moot-court' ? <div className="info-panel"><Gavel size={28}/><h2>Learn the craft of legal argument.</h2><p>Moot Court will feature educational case problems, petitioner and respondent perspectives, memorial preparation, oral submissions and feedback. All exercises are simulations, not actual legal proceedings.</p><button className="primary-btn" onClick={()=>{setShowSubmit(true);setNotice(user?'Prepare your moot court interest submission.':'Sign in to register your interest.')}}>Register interest <ArrowRight size={16}/></button></div>
+        : page==='moot-court' ? <><div className="info-panel"><Gavel size={28}/><h2>Learn the craft of legal argument.</h2><p>Read the fictional case problem, identify the legal issues and prepare arguments for either side. These are educational simulations, not actual legal proceedings.</p></div><div className="moot-grid">{mootCases.map(c=><article className="moot-card" key={c.id}><span className="card-tag">EDUCATIONAL SIMULATION</span><h3>{c.title}</h3><p>{c.summary}</p><details><summary>Read the case problem</summary><p>{c.problem}</p></details></article>)}</div>{mootCases.length===0&&<div className="empty-state"><Gavel size={27}/><h3>Case problems are being prepared.</h3><p>Educational simulations will appear here when published.</p></div>}</>
         : page==='forum' ? <><div className="toolbar"><span>{forumPosts.length} discussions</span><button className="primary-btn" onClick={()=>setShowSubmit(true)}><MessageCircle size={16}/> Start a discussion</button></div>{forumPosts.length ? <div className="discussion-list">{forumPosts.map(p=><article key={p.id}><span className="card-tag">{p.topic}</span><h3>{p.title}</h3><p>{p.body}</p><small>{new Date(p.created_at).toLocaleDateString()}</small></article>)}</div> : <div className="empty-state"><MessageCircle size={27}/><h3>The conversation starts here.</h3><p>Discussion threads will appear here. Anyone can read public discussions; registered members can contribute.</p></div>}</>
         : page==='juris-guide' ? <div className="guide-grid">{[['01','Discover the profession','Understand different legal careers and areas of law.'],['02','Plan your education','Explore law degrees, universities and admission pathways in India and abroad.'],['03','Find opportunities','Learn about entrance exams, scholarships, programmes and competitions.'],['04','Build your skills','Develop research, reading, writing, advocacy and critical-thinking skills.']].map(x=><div className="guide-card" key={x[0]}><span>{x[0]}</span><h3>{x[1]}</h3><p>{x[2]}</p></div>)}</div>
         : page==='rights' ? <div className="info-panel"><ShieldCheck size={28}/><h2>Know the principles. Find reliable sources.</h2><p>Educational explainers will introduce constitutional principles, fundamental rights, legal institutions and ways to locate official information. Content is general education, not personal legal advice.</p></div>
