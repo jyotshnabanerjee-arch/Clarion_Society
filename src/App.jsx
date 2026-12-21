@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, BookOpen, Scale, Globe2, Landmark, MessageCircle, GraduationCap, Search, Menu, X, ChevronRight, Feather, ShieldCheck, LogIn, LogOut, Send, FileText, Gavel, Compass, Mail, Sparkles, BriefcaseBusiness, ExternalLink } from 'lucide-react'
+import { ArrowRight, BookOpen, Scale, Globe2, MessageCircle, GraduationCap, Search, Menu, X, ChevronRight, Feather, ShieldCheck, LogIn, LogOut, Send, FileText, Gavel, Mail, BriefcaseBusiness, ExternalLink } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { validateContactPayload } from './lib/validation.js'
 import FounderDashboard from './components/FounderDashboard'
@@ -188,7 +188,7 @@ function App() {
           if (error) throw error
           if (active) setForumPosts(data || [])
         }
-      } catch (error) {
+      } catch {
         if (active) setNotice('This section could not be loaded. Please refresh and try again.')
       }
     }
