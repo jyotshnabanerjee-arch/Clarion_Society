@@ -1,7 +1,6 @@
 name: Clarion CI
 
 on:
-  # Run checks for every PR, including stacked feature-branch PRs.
   pull_request:
   push:
     branches: [develop, main]
@@ -9,17 +8,36 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: clarion-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  quality:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Install dependencies
-        run: npm install
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Dependency security audit
+        run: npm audit --audit-level=high
+      - name: Unit tests
+        run: npm test
+      - name: Lint source and tests
+        run: npm run lint
       - name: Build Vite app
         run: npm run build
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase Edge Functions
+        run: deno check supabase/functions/contact-message/index.ts supabase/functions/library-upload/index.ts supabase/functions/library-upload/validation.deno.ts
+      - name: Test Library file validation
+        run: deno test supabase/functions/library-upload/validation.deno.ts
