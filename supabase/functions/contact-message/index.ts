@@ -1,6 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.89.0";
+import { readLimitedBody, RequestBodyTooLargeError } from "../_shared/read-limited-body.ts";
 
 const allowedOrigins = new Set(["https://jyotshnabanerjee-arch.github.io","http://localhost:5173","http://127.0.0.1:5173"]);
+const maxRequestBytes=12_000;
 function cors(origin: string | null) {
   const headers: Record<string,string> = {"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
   if (origin && allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
@@ -19,10 +21,10 @@ Deno.serve(async request=>{
   if(origin&&!allowedOrigins.has(origin))return respond({error:"This website origin is not allowed."},403,headers);
   if(request.method==="OPTIONS")return new Response("ok",{headers});
   if(request.method!=="POST")return respond({error:"Method not allowed."},405,headers);
-  const length=Number(request.headers.get("content-length")||0);
-  if(length>12000)return respond({error:"The message is too large."},413,headers);
   try{
-    const payload=await request.json();
+    // Enforce the cap while streaming; Content-Length alone is not reliable.
+    const body=await readLimitedBody(request,maxRequestBytes);
+    const payload=await new Response(body).json();
     const name=typeof payload?.name==="string"?payload.name.trim():"";
     const email=typeof payload?.email==="string"?payload.email.trim().toLowerCase():"";
     const subject=typeof payload?.subject==="string"?payload.subject.trim():"";
@@ -41,5 +43,8 @@ Deno.serve(async request=>{
     const {error:insertError}=await admin.from("contact_messages").insert({name,email,subject,message});
     if(insertError)return respond({error:"Your message could not be saved. Please try again later."},503,headers);
     return respond({ok:true},200,headers);
-  }catch{return respond({error:"The message could not be processed. Please check the form and try again."},400,headers);}
+  }catch(error){
+    if(error instanceof RequestBodyTooLargeError)return respond({error:"The message is too large."},413,headers);
+    return respond({error:"The message could not be processed. Please check the form and try again."},400,headers);
+  }
 });
