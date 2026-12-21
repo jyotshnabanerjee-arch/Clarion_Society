@@ -45,7 +45,6 @@ export default function FounderDashboard({ supabase, user, profile }) {
       setApprovals(approvalResult.data || [])
       setMootCases(mootResult.data || [])
       setMootApprovals(mootApprovalResult.data || [])
-      setMessage('')
     } catch (error) {
       setMessage('The founder workspace could not refresh: ' + (error?.message || 'Please try again.'))
     } finally {
