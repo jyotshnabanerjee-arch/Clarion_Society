@@ -29,7 +29,7 @@ New accounts receive the `member` role. Promote the three founders only after th
 
 Public visitors can read published articles, visible discussions, opted-in public profiles, public announcements and published Library entries. Authenticated members can submit work and participate. New forum posts enter hidden moderation status. Community project proposals remain private until founders approve them.
 
-The publication trigger blocks publishing unless exactly three founder profiles exist and all three have approved the exact current article version. Editing the article content increments its version and invalidates earlier approvals. No Auth users are registered yet, so this gate intentionally prevents publication until founder onboarding is complete.
+Article records in review or published must include at least one validated HTTP/HTTPS source, a jurisdiction and a source-check date. The publication trigger blocks publishing unless exactly three founder profiles exist and all three have approved the exact current article version. Editing the article content increments its version and invalidates earlier approvals. No Auth users are registered yet, so this gate intentionally prevents publication until founder onboarding is complete.
 
 ## Security and storage
 
@@ -41,7 +41,7 @@ The publication trigger blocks publishing unless exactly three founder profiles 
 
 ## Applied migration history
 
-See `supabase/migrations/` for the versioned SQL files. The latest live versions are `20261221171427`, `20261221171500`, `20261221171506` and `20261221172053`.
+See `supabase/migrations/` for the versioned SQL files. The latest live versions are `20261221171427`, `20261221171500`, `20261221171506` `20261221172053` and `20261221172407`.
 
 ## Environment
 
