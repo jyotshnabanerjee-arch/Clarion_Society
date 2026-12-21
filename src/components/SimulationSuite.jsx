@@ -16,7 +16,7 @@ const clauses = [
  {id:'return',label:'Clause 4 · Return of material',text:'On request, the recipient must return or securely delete materials, subject to reasonable legal-retention and routine-backup exceptions.',risk:false,options:[['Keep with the stated exceptions','The clause recognises practical retention needs.'],['Delete the exceptions','This may conflict with legal or technical retention requirements.']]}
 ]
 const objections = [
- {line:'“I saw the defendant near the building that evening.”',ground:'relevance',why:'The statement may be relevant depending on the issue being decided; relevance is not automatically absent.',correct:false},
+ {line:'“I saw the defendant near the building that evening.”',ground:'none',why:'The statement may be relevant depending on the issue being decided; relevance is not automatically absent.',correct:true},
  {line:'“My neighbour told me that the manager admitted changing the figures.”',ground:'hearsay',why:'The witness is repeating an out-of-court statement for its truth. In this simplified exercise, hearsay is the likely issue.',correct:true},
  {line:'“You agree that you were careless, don’t you?”',ground:'leading',why:'A leading question suggests the answer, especially in a setting where leading questions may be restricted.',correct:true},
  {line:'“The report says the figures changed, so the manager must be dishonest.”',ground:'speculation',why:'The conclusion about dishonesty goes beyond what the report itself establishes.',correct:true}
