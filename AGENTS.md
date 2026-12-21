@@ -1,0 +1,30 @@
+# Codex instructions — Clarion Legal Society
+
+## Project intent
+Build a polished, accessible and trustworthy student-led legal education and research website. The brand is editorial and institutional: deep navy, warm ivory, muted gold, elegant serif display headings and clear sans-serif body text.
+
+## Stack
+- Vite + React (JavaScript)
+- Supabase Auth and PostgreSQL
+- Lucide React icons
+- Plain CSS in `src/styles.css`
+
+## Working rules
+1. Read this file and the relevant existing components before editing.
+2. Work only on a focused `feature/*` branch created from `develop`. Never commit directly to `main`.
+3. Keep public reading open. Require authentication for member submissions, forum participation and Moot Court participation.
+4. Enforce permissions with Supabase Row Level Security. Frontend checks are UX only, never security controls.
+5. Never put service-role keys, secret keys or passwords in browser code, commits, issues or logs. Use only the Supabase publishable key in `VITE_*` variables.
+6. Never trust `user_metadata` for roles or authorization. Role assignment is an administrator action.
+7. Keep legal content educational, jurisdiction-aware and source-linked. Do not present Clarion as a law firm or provide individualized legal advice.
+8. Moot Court is a simulation, not a real proceeding.
+9. Keep forms labelled, keyboard-accessible, responsive and clear about errors/success.
+10. Do not introduce fake current-affairs updates, fabricated case citations or invented sources. Use clearly marked placeholders until verified content exists.
+11. Database changes must be represented by timestamped SQL migrations under `supabase/migrations/` and reviewed for RLS.
+12. Prefer small components and focused changes. Avoid adding dependencies without a clear need.
+
+## Before finishing
+- Run `npm run build`.
+- Check mobile and desktop layouts.
+- Review the final diff for accidental secrets, broken navigation and accessibility regressions.
+- Summarise files changed, tests run and any manual setup still required.
