@@ -37,3 +37,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .feature-card:hover,.moot-card:hover,.primary-btn:hover,.outline-btn:hover,.member-btn:hover{transform:none!important;box-shadow:none!important}
  html{scroll-behavior:auto!important}
 }
+
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
