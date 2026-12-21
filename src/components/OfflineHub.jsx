@@ -3,46 +3,61 @@ import { BookOpen, LockKeyhole, Save, Plus, Trash2, UserRound, ShieldCheck } fro
 import './OfflineHub.css'
 
 const blankProfile = { name: '', bio: '', interests: '', projects: [] }
+const noop = () => {}
+const portfolioKey = userId => `clarion_portfolio_${userId || 'guest'}`
 const readLocal = (key, fallback) => {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback }
 }
 
-export default function OfflineHub({ page, onNotice = () => {}, supabase = null, user = null }) {
+export default function OfflineHub({ page, onNotice = noop, supabase = null, user = null }) {
+  const storageKey = portfolioKey(user?.id)
   const [profile, setProfile] = useState(() => {
-    const saved = readLocal('clarion_portfolio', blankProfile)
+    const saved = readLocal(portfolioKey(null), blankProfile)
     return { ...blankProfile, ...saved, projects: Array.isArray(saved?.projects) ? saved.projects : [] }
   })
   const [projectTitle, setProjectTitle] = useState('')
   const [projectSummary, setProjectSummary] = useState('')
   const [busy, setBusy] = useState(false)
+  const [loadedKey, setLoadedKey] = useState(portfolioKey(null))
 
   useEffect(() => {
-    try { localStorage.setItem('clarion_portfolio', JSON.stringify(profile)) } catch {
-      onNotice('This browser could not save the local portfolio draft.')
-    }
-  }, [profile, onNotice])
-
-  useEffect(() => {
-    if (!supabase || !user?.id) return
     let active = true
+    setLoadedKey('')
+    const local = readLocal(storageKey, blankProfile)
+    setProfile({ ...blankProfile, ...local, projects: Array.isArray(local?.projects) ? local.projects : [] })
     const load = async () => {
+      if (!supabase || !user?.id) {
+        if (active) setLoadedKey(storageKey)
+        return
+      }
       try {
         const { data, error } = await supabase.from('learning_progress')
           .select('payload').eq('user_id', user.id).eq('feature', 'portfolio').eq('item_key', 'profile').maybeSingle()
         if (error) throw error
-        if (active && data?.payload && typeof data.payload === 'object') {
-          setProfile(previous => {
-            const next = { ...blankProfile, ...previous, ...data.payload }
-            return { ...next, projects: Array.isArray(next.projects) ? next.projects : [] }
-          })
+        if (active) {
+          if (data?.payload && typeof data.payload === 'object') {
+            const next = { ...blankProfile, ...data.payload }
+            setProfile({ ...next, projects: Array.isArray(next.projects) ? next.projects : [] })
+          }
+          setLoadedKey(storageKey)
         }
       } catch {
-        if (active) onNotice('Your private portfolio draft is saved on this device; account sync could not be checked.')
+        if (active) {
+          onNotice('Your private portfolio draft is saved on this device; account sync could not be checked.')
+          setLoadedKey(storageKey)
+        }
       }
     }
     load()
     return () => { active = false }
-  }, [supabase, user?.id, onNotice])
+  }, [supabase, user?.id, storageKey, onNotice])
+
+  useEffect(() => {
+    if (loadedKey !== storageKey) return
+    try { localStorage.setItem(storageKey, JSON.stringify(profile)) } catch {
+      onNotice('This browser could not save the local portfolio draft.')
+    }
+  }, [profile, loadedKey, storageKey, onNotice])
 
   async function syncPortfolio(nextProfile) {
     if (!supabase || !user?.id) {
@@ -90,8 +105,10 @@ export default function OfflineHub({ page, onNotice = () => {}, supabase = null,
     await syncPortfolio(next)
   }
 
-  function removeProject(id) {
-    setProfile(current => ({ ...current, projects: current.projects.filter(item => item.id !== id) }))
+  async function removeProject(id) {
+    const next = { ...profile, projects: profile.projects.filter(item => item.id !== id) }
+    setProfile(next)
+    await syncPortfolio(next)
   }
 
   if (page === 'case-drops') return <div className="offline-hub">
@@ -120,6 +137,8 @@ export default function OfflineHub({ page, onNotice = () => {}, supabase = null,
       <p>General educational explainers will be published here after source verification and editorial approval. This section will not provide individual legal advice.</p>
     </div>
   </div>
+
+  if (page === 'portfolios' && loadedKey !== storageKey) return <div className="offline-hub"><div className="oh-empty"><BookOpen size={24}/><h3>Loading your private portfolio…</h3></div></div>
 
   if (page === 'portfolios') return <div className="offline-hub">
     <div className="oh-intro" data-reveal>
