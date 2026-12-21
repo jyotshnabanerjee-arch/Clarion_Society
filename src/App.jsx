@@ -308,11 +308,9 @@ function App() {
       message: contactMessage.trim(),
       website: String(new FormData(e.currentTarget).get('website') || '').trim()
     }
-    if (payload.name.length < 1 || payload.name.length > 100 ||
-        !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(payload.email) || payload.email.length > 254 ||
-        payload.subject.length < 3 || payload.subject.length > 140 ||
-        payload.message.length < 10 || payload.message.length > 3000) {
-      setNotice('Please check the name, email, subject and message fields.')
+    const validationError = validateContactPayload(payload)
+    if (validationError) {
+      setNotice(validationError)
       return
     }
     setBusy(true)
