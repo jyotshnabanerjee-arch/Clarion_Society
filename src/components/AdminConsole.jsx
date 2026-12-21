@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ShieldCheck, MessageSquare, FileText, FolderKanban, Bell, Mail, Flag, RefreshCw, Check, X, Plus, Eye, Clock3, Users, UserRound } from 'lucide-react'
 import './AdminConsole.css'
+const noop=()=>{}
+const emptyData={forum:[],submissions:[],projects:[],applications:[],announcements:[],reports:[],members:[],inbox:[]}
 const tabs=[['overview','Overview',ShieldCheck],['forum','Forum',MessageSquare],['submissions','Submissions',FileText],['projects','Projects',FolderKanban],['announcements','Announcements',Bell],['reports','Reports',Flag],['members','Member directory',Users],['inbox','Contact inbox',Mail]]
-export default function AdminConsole({supabase,user,profile,onNotice=()=>{}}){
+export default function AdminConsole({supabase,user,profile,onNotice=noop}){
  const [tab,setTab]=useState('overview'),[data,setData]=useState({forum:[],submissions:[],projects:[],applications:[],announcements:[],reports:[],members:[],inbox:[]}),[loading,setLoading]=useState(false),[busy,setBusy]=useState(''),[showComposer,setShowComposer]=useState(false),[announcement,setAnnouncement]=useState({title:'',body:'',audience:'public'})
  const refresh=useCallback(async()=>{
-  if(!supabase||!user||!['founder','editor'].includes(profile?.role)){setLoading(false);return}
+  if(!supabase||!user||!['founder','editor'].includes(profile?.role)){setData(emptyData);setLoading(false);return}
   setLoading(true)
   try{
    const calls=[
