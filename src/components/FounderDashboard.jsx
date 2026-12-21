@@ -19,6 +19,8 @@ export default function FounderDashboard({ supabase, user, profile }) {
   const [busyId, setBusyId] = useState('')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(true)
+  const [articleForm, setArticleForm] = useState(false)
+  const [newArticle, setNewArticle] = useState({ title: '', summary: '', body: '', section: 'journal' })
 
   const loadDashboard = useCallback(async () => {
     if (!supabase || !user) return
@@ -77,6 +79,30 @@ export default function FounderDashboard({ supabase, user, profile }) {
     }
   }
 
+  async function createArticle(event) {
+    event.preventDefault()
+    setBusyId('new-article')
+    const slugBase = newArticle.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    const slug = `${slugBase}-${Date.now().toString().slice(-6)}`
+    const { error } = await supabase.from('articles').insert({
+      title: newArticle.title,
+      slug,
+      summary: newArticle.summary,
+      body: newArticle.body,
+      section: newArticle.section,
+      author_id: user.id,
+      status: 'in_review',
+    })
+    setBusyId('')
+    if (error) setMessage(error.message)
+    else {
+      setMessage('Article draft created in the approval queue.')
+      setNewArticle({ title: '', summary: '', body: '', section: 'journal' })
+      setArticleForm(false)
+      await loadDashboard()
+    }
+  }
+
   async function updateSubmission(submission, status) {
     setBusyId(submission.id)
     const { error } = await supabase.from('submissions').update({
@@ -113,6 +139,14 @@ export default function FounderDashboard({ supabase, user, profile }) {
         {!pendingArticles.length && <p className="fd-empty">No articles are waiting for review.</p>}
       </div>}
       {tab === 'articles' && <div className="fd-list">
+        <div className="fd-create-bar"><div><h2>Article workspace</h2><p>Create a draft, then collect all three founder decisions.</p></div><button onClick={() => setArticleForm(value => !value)}>{articleForm ? 'Close form' : 'Create article'}</button></div>
+        {articleForm && <form className="fd-new-article" onSubmit={createArticle}>
+          <input required value={newArticle.title} onChange={e => setNewArticle(current => ({...current,title:e.target.value}))} placeholder="Article title"/>
+          <select value={newArticle.section} onChange={e => setNewArticle(current => ({...current,section:e.target.value}))}>{sections.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select>
+          <textarea required value={newArticle.summary} onChange={e => setNewArticle(current => ({...current,summary:e.target.value}))} placeholder="Short summary"/>
+          <textarea required rows="8" value={newArticle.body} onChange={e => setNewArticle(current => ({...current,body:e.target.value}))} placeholder="Full article text"/>
+          <button disabled={busyId === 'new-article'}>{busyId === 'new-article' ? 'Saving…' : 'Save draft for review'}</button>
+        </form>}
         {articles.map(article => {
           const votes = currentApprovals(article)
           const myVote = votes.find(vote => vote.founder_id === user.id)
