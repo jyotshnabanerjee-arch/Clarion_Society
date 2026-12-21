@@ -85,15 +85,46 @@ function App() {
   }, [user])
 
   useEffect(() => {
-    if (!supabase) return
-    if (['journal','case-files','world-affairs','rights','juris-guide'].includes(page)) {
-      const section = page === 'rights' ? 'know-your-rights' : page === 'juris-guide' ? 'juris-guide' : page
-      supabase.from('articles').select('id,title,summary,section,published_at,slug').eq('section',section).eq('status','published').order('published_at',{ascending:false})
-        .then(({data,error}) => { if (!error && data) setArticles(data || []) })
+    let active = true
+    setArticles([])
+    setMootCases([])
+    setForumPosts([])
+    if (!supabase) return () => { active = false }
+
+    const loadPageContent = async () => {
+      try {
+        if (['journal','case-files','world-affairs','rights','juris-guide'].includes(page)) {
+          const section = page === 'rights' ? 'know-your-rights' : page === 'juris-guide' ? 'juris-guide' : page
+          const {data,error} = await supabase.from('articles')
+            .select('id,title,summary,section,published_at,slug')
+            .eq('section',section).eq('status','published')
+            .order('published_at',{ascending:false})
+          if (error) throw error
+          if (active) setArticles(data || [])
+        }
+
+        if (page === 'moot-court') {
+          const {data,error} = await supabase.from('moot_cases')
+            .select('id,title,summary,problem,jurisdiction')
+            .eq('status','published').order('created_at',{ascending:false})
+          if (error) throw error
+          if (active) setMootCases(data || [])
+        }
+
+        if (page === 'forum') {
+          const {data,error} = await supabase.from('forum_posts')
+            .select('id,title,body,topic,created_at')
+            .eq('status','visible').order('created_at',{ascending:false}).limit(30)
+          if (error) throw error
+          if (active) setForumPosts(data || [])
+        }
+      } catch (error) {
+        if (active) setNotice('This section could not be loaded. Please refresh and try again.')
+      }
     }
-    if (page === 'moot-court') supabase.from('moot_cases').select('id,title,summary,problem,jurisdiction').eq('status','published').order('created_at',{ascending:false}).then(({data,error}) => { if (!error && data) setMootCases(data) })
-    if (page === 'forum') supabase.from('forum_posts').select('id,title,body,topic,created_at').eq('status','visible').order('created_at',{ascending:false}).limit(30)
-      .then(({data,error}) => { if (!error && data) setForumPosts(data) })
+
+    loadPageContent()
+    return () => { active = false }
   }, [page])
 
   const filteredNav = useMemo(() => nav.filter(([label]) => label.toLowerCase().includes(search.toLowerCase())),[search])
