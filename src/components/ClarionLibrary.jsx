@@ -4,6 +4,7 @@ import './ClarionLibrary.css'
 
 const BUCKET = 'clarion-library'
 const MAX_FILE_SIZE = 20 * 1024 * 1024
+const PAGE_SIZE = 30
 const ALLOWED_TYPES = new Set(['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','text/plain'])
 const ALLOWED_EXTENSIONS = new Set(['pdf','doc','docx','txt'])
 const TYPE_LABELS = { judgment:'Judgment', legislation:'Legislation', article:'Research paper', report:'Report', guide:'Study guide', other:'Other' }
@@ -23,13 +24,15 @@ function validateSourceUrl(value) {
 
 function validateFile(file) {
   const extension = file.name.split('.').pop()?.toLowerCase()
-  return ALLOWED_EXTENSIONS.has(extension) && ALLOWED_TYPES.has(file.type) && file.size > 0 && file.size <= MAX_FILE_SIZE
+  return file.name.length <= 180 && ALLOWED_EXTENSIONS.has(extension) && ALLOWED_TYPES.has(file.type) && file.size > 0 && file.size <= MAX_FILE_SIZE
 }
 
 export default function ClarionLibrary({ supabase, user, profile, onNotice, onSignIn }) {
   const canManage = ['founder','editor'].includes(profile?.role)
   const [resources,setResources] = useState([])
   const [loading,setLoading] = useState(true)
+  const [loadingMore,setLoadingMore] = useState(false)
+  const [hasMore,setHasMore] = useState(false)
   const [query,setQuery] = useState('')
   const [category,setCategory] = useState('all')
   const [kind,setKind] = useState('all')
@@ -40,12 +43,16 @@ export default function ClarionLibrary({ supabase, user, profile, onNotice, onSi
   const refresh = useCallback(async () => {
     if (!supabase) { setResources([]); setLoading(false); return }
     setLoading(true)
+    setResources([])
+    setHasMore(false)
     try {
-      let request = supabase.from('library_resources').select('id,title,description,category,resource_type,jurisdiction,source_url,file_name,mime_type,file_size,storage_path,status,created_at,created_by').order('created_at',{ascending:false})
+      let request = supabase.from('library_resources').select('id,title,description,category,resource_type,jurisdiction,source_url,file_name,mime_type,file_size,storage_path,status,created_at,created_by').order('created_at',{ascending:false}).range(0,PAGE_SIZE-1)
       if (!canManage) request = request.eq('status','published')
       const {data,error} = await request
       if (error) throw error
-      setResources(data || [])
+      const rows = data || []
+      setResources(rows)
+      setHasMore(rows.length === PAGE_SIZE)
     } catch (error) {
       onNotice?.('The Clarion Library could not load: '+(error?.message || 'Unexpected error.'))
       setResources([])
@@ -55,6 +62,24 @@ export default function ClarionLibrary({ supabase, user, profile, onNotice, onSi
   },[supabase,canManage,onNotice])
 
   useEffect(()=>{refresh()},[refresh])
+
+  async function loadMore(){
+    if (!supabase || loadingMore || !hasMore) return
+    setLoadingMore(true)
+    try {
+      let request = supabase.from('library_resources').select('id,title,description,category,resource_type,jurisdiction,source_url,file_name,mime_type,file_size,storage_path,status,created_at,created_by').order('created_at',{ascending:false}).range(resources.length,resources.length+PAGE_SIZE-1)
+      if (!canManage) request = request.eq('status','published')
+      const {data,error} = await request
+      if (error) throw error
+      const rows = data || []
+      setResources(current=>[...current,...rows])
+      setHasMore(rows.length === PAGE_SIZE)
+    } catch(error) {
+      onNotice?.('More library resources could not be loaded: '+(error?.message || 'Unexpected error.'))
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   const visible = useMemo(()=>resources.filter(item=>{
     const haystack = [item.title,item.description,item.category,item.resource_type,item.jurisdiction].join(' ').toLowerCase()
@@ -70,7 +95,7 @@ export default function ClarionLibrary({ supabase, user, profile, onNotice, onSi
     if(!supabase){onNotice?.('The library is not connected to Supabase yet.');return}
     const file=upload.file
     if(!file){onNotice?.('Choose a PDF, Word document or text file first.');return}
-    if(!validateFile(file)){onNotice?.('Choose a valid PDF, DOC, DOCX or TXT file no larger than 20 MB.');return}
+    if(!validateFile(file)){onNotice?.('Choose a PDF, DOC, DOCX or TXT file no larger than 20 MB, with a filename of 180 characters or fewer.');return}
     if(upload.title.trim().length < 2 || upload.title.trim().length > 140){onNotice?.('The title must contain between 2 and 140 characters.');return}
     if(!validateSourceUrl(upload.source_url)){onNotice?.('The source URL must be a valid HTTP or HTTPS address.');return}
 
@@ -194,6 +219,7 @@ export default function ClarionLibrary({ supabase, user, profile, onNotice, onSi
       <div className="library-card-bottom"><span>{TYPE_LABELS[item.resource_type]||'Resource'}{item.file_size? ' · '+(item.file_size/1024/1024).toFixed(1)+' MB':''}</span><button onClick={()=>openResource(item)}><Download size={14}/> Open file</button>{item.source_url&&<a href={item.source_url} target="_blank" rel="noopener noreferrer"><ExternalLink size={13}/> Source</a>}</div>
       {canManage&&<div className="library-manage-actions">{item.status==='draft'?<button onClick={()=>changeStatus(item,'published')}>Publish</button>:<button onClick={()=>changeStatus(item,'draft')}>Unpublish</button>}<button className="remove" onClick={()=>removeResource(item)}>Remove</button></div>}
     </article>)}</div>}
+    {hasMore&&<div className="library-load-more"><button className="library-upload-trigger" onClick={loadMore} disabled={loadingMore}>{loadingMore?'Loading…':'Load more resources'}</button></div>}
     <div className="library-footnote"><ShieldCheck size={15}/><span>Library uploads are restricted to authorised Clarion editors and founders. Published resources are available for educational use; Clarion does not provide legal advice.</span></div>
   </section>
 }
