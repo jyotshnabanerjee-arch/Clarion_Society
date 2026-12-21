@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Clock3, FileText, RefreshCw, ShieldCheck, XCircle, Gavel } from 'lucide-react'
+import { Check, Clock3, RefreshCw, ShieldCheck, XCircle } from 'lucide-react'
 import './FounderDashboard.css'
 import { formatSourceLines, parseSourceLines } from '../lib/validation.js'
 
