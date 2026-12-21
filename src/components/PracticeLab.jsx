@@ -31,16 +31,16 @@ const groups = [
 
 export default function PracticeLab() {
   const [expanded, setExpanded] = useState('Case Drops')
-  return <div className="practice-lab">
+  return <div className="practice-lab" data-reveal>
     <div className="pl-intro">
       <div className="pl-intro-mark"><Scale size={34} strokeWidth={1.2}/></div>
       <div><span className="pl-kicker">CLARION / APPLIED LEARNING</span><h2>From legal curiosity to <em>practical capability.</em></h2><p>The Practice Lab brings together simulations, practitioner perspectives, community-facing learning and student work worth showcasing. It is designed as an educational space where students learn by researching, making, reflecting and collaborating.</p></div>
     </div>
     <div className="pl-principles"><span><ShieldCheck size={17}/> Educational, not legal advice</span><span><FileSearch size={17}/> Source-led and reviewed</span><span><Users size={17}/> Collaborative by design</span></div>
     <section className="pl-simulations"><div className="pl-group-head"><span>INTERACTIVE PRACTICE / 05 SIMULATORS</span><h2>Enter the <em>Simulation Suite.</em></h2><p>Choose a scenario, make your decisions and learn from the consequences. These short exercises are designed to be replayed.</p></div><SimulationSuite/></section>
-    {groups.map(group => <section className="pl-group" key={group.number}>
+    {groups.map(group => <section className="pl-group" data-reveal key={group.number}>
       <div className="pl-group-head"><span>{group.number} / {group.eyebrow}</span><h2>{group.title}</h2><p>{group.intro}</p></div>
-      <div className="pl-items">{group.items.map(([title,description,guardrail],index) => <article className={expanded===title?'pl-item expanded':'pl-item'} key={title}>
+      <div className="pl-items">{group.items.map(([title,description,guardrail],index) => <article data-reveal className={expanded===title?'pl-item expanded':'pl-item'} key={title}>
         <button className="pl-item-toggle" onClick={()=>setExpanded(expanded===title?'':title)} aria-expanded={expanded===title}>
           <span className="pl-item-index">{String(index+1).padStart(2,'0')}</span><span className="pl-item-title">{title}</span><span className="pl-item-arrow"><ArrowUpRight size={17}/></span>
         </button>
