@@ -81,15 +81,18 @@ function App() {
   useEffect(() => {
     if (!supabase) return
     let active = true
+    let authEventReceived = false
     const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,session) => {
+      authEventReceived = true
       if (active) setUser(session?.user ?? null)
     })
     supabase.auth.getSession()
       .then(({data,error}) => {
-        if (active && !error) setUser(data.session?.user ?? null)
+        // Do not let a slower initial session read overwrite a newer sign-in/sign-out event.
+        if (active && !error && !authEventReceived) setUser(data.session?.user ?? null)
       })
       .catch(() => {
-        if (active) setNotice('Your session could not be checked. Please try signing in again.')
+        if (active && !authEventReceived) setNotice('Your session could not be checked. Please try signing in again.')
       })
     return () => {
       active = false
