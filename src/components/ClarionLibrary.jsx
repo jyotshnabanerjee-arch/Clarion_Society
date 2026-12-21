@@ -61,6 +61,7 @@ export default function ClarionLibrary({ supabase, user, profile, onNotice, onSi
       return
     }
     setLoading(true)
+    setLoadingMore(false)
     setResources([])
     setHasMore(false)
     try {
