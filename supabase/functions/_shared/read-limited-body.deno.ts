@@ -58,3 +58,18 @@ Deno.test('accepts an empty body and rejects invalid limits', async () => {
   }
   if (!rejected) throw new Error('Negative body limit was accepted')
 })
+
+Deno.test('preserved multipart headers allow bounded form parsing', async () => {
+  const boundary = 'clarion-test-boundary'
+  const payload = `--${boundary}\r\nContent-Disposition: form-data; name="title"\r\n\r\nClarion\r\n--${boundary}--\r\n`
+  const request = new Request('https://example.test', {
+    method: 'POST',
+    headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+    body: payload,
+  })
+  const body = await readLimitedBody(request, 1024)
+  const parsed = await new Response(body, {
+    headers: { 'Content-Type': request.headers.get('content-type') || '' },
+  }).formData()
+  if (parsed.get('title') !== 'Clarion') throw new Error('Multipart field was not parsed')
+})
