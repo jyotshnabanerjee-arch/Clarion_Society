@@ -41,7 +41,7 @@ The publication trigger blocks publishing unless exactly three founder profiles 
 
 ## Applied migration history
 
-See `supabase/migrations/` for the versioned SQL files. The latest live versions are `20261221171427`, `20261221171500` and `20261221171506`.
+See `supabase/migrations/` for the versioned SQL files. The latest live versions are `20261221171427`, `20261221171500`, `20261221171506` and `20261221172053`.
 
 ## Environment
 
