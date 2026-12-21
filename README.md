@@ -13,7 +13,7 @@ Current feature work includes:
 - Responsive React/Vite site and grouped navigation.
 - Supabase Auth and member profile foundations.
 - Member submissions, moderated discussions and Moot Court submission workflows.
-- Founder dashboard with database-enforced unanimous three-founder publication gates for articles, Moot Court exercises and Library resources.
+- Founder dashboard with article editing and database-enforced unanimous three-founder publication gates for articles, Moot Court exercises and Library resources.
 - Community hub, opt-in member directory, project proposals, announcements and admin workspace.
 - Clarion Library with private document storage, server-side file-format checks and three-founder publication approval.
 - Practice Lab structure and private contributor portfolio drafts.
@@ -83,14 +83,15 @@ The live project has recorded migrations through:
 - `20261221173001` — consolidated Moot Court RLS policies.
 - `20261221173033` — source-review date and jurisdiction validation.
 - `20261221175407` — least-privilege defaults, submission integrity, contact rate limiting and Library publication approvals.
+- `20261221181015` — direct client Library writes disabled, server-only uploads, metadata integrity checks and column-level update permissions.
 
 Earlier applied migrations cover the initial schema, account bootstrap, forum moderation, Library storage and article/profile hardening. The migration files are versioned in `supabase/migrations/`.
 
 The three-founder gate requires exactly three founder profiles and approval from all three for the exact current article version. **No Auth users are registered yet**, so the founders must create accounts and receive trusted founder roles before publication can be enabled. Never assign roles from signup metadata or a client-side control.
 
-The Library bucket is private. Uploads pass through an authenticated Edge Function that checks the actual PDF, DOC, DOCX or TXT file signature and enforces a 20 MB limit. Files remain private drafts until all three founders approve the current version. There is no antivirus/malware scanner yet; do not describe this as malware-free or upload files from untrusted sources.
+The Library bucket is private. Uploads pass through an authenticated Edge Function that verifies the caller and editor/founder role, checks the actual PDF, DOC, DOCX or TXT file signature and enforces a 20 MB limit. Direct browser uploads and file updates are blocked; the server-only function writes the private file and draft metadata. Files remain private until all three founders approve the current version. There is no antivirus/malware scanner yet; do not describe this as malware-free or upload files from untrusted sources.
 
-The contact form uses a server-side Edge Function, a three-messages-per-hour IP rate limit and a one-way IP digest; raw IP addresses are not stored in the rate-limit table. Messages are available only to founders. Production email delivery is not configured.
+The contact form uses a server-side Edge Function, a three-messages-per-hour IP rate limit and a one-way IP digest; raw IP addresses are not stored in the rate-limit table. Direct browser inserts into the contact table are blocked. Messages are available only to founders. Production email delivery is not configured.
 
 ## Branch workflow
 
