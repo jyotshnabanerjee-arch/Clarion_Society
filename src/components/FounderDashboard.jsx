@@ -28,6 +28,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(true)
   const [articleForm, setArticleForm] = useState(false)
+  const [editingArticle, setEditingArticle] = useState(null)
   const [newArticle, setNewArticle] = useState({ title: '', summary: '', body: '', sources: '', jurisdiction: '', last_checked_at: '', section: 'journal' })
 
   const loadDashboard = useCallback(async () => {
@@ -106,9 +107,27 @@ export default function FounderDashboard({ supabase, user, profile }) {
     }
   }
 
+  function openArticleEditor(article = null) {
+    setEditingArticle(article)
+    setNewArticle(article ? {
+      title: article.title || '',
+      summary: article.summary || '',
+      body: article.body || '',
+      sources: formatSourceLines(article.sources),
+      jurisdiction: article.jurisdiction || '',
+      last_checked_at: article.last_checked_at || '',
+      section: article.section || 'journal',
+    } : { title: '', summary: '', body: '', sources: '', jurisdiction: '', last_checked_at: '', section: 'journal' })
+    setArticleForm(true)
+  }
+
   async function createArticle(event) {
     event.preventDefault()
     const title = newArticle.title.trim()
+    if (title.length < 3 || title.length > 160 || newArticle.summary.trim().length > 500 || newArticle.body.trim().length > 30000) {
+      setMessage('Check the article title, summary and body lengths before saving.')
+      return
+    }
     if (newArticle.jurisdiction.trim().length < 2 || !newArticle.last_checked_at) {
       setMessage('Add the article jurisdiction and the date its sources were last checked.')
       return
@@ -121,10 +140,10 @@ export default function FounderDashboard({ supabase, user, profile }) {
       return
     }
     setBusyId('new-article')
-    const slugBase = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    const slugBase = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 180) || 'article'
     const slug = `${slugBase}-${Date.now().toString().slice(-6)}`
     try {
-      const { error } = await supabase.from('articles').insert({
+      const payload = {
         title,
         slug,
         summary: newArticle.summary.trim(),
@@ -133,12 +152,15 @@ export default function FounderDashboard({ supabase, user, profile }) {
         jurisdiction: newArticle.jurisdiction.trim(),
         last_checked_at: newArticle.last_checked_at,
         section: newArticle.section,
-        author_id: user.id,
         status: 'in_review',
-      })
-      if (error) throw error
-      setMessage('Article draft created in the approval queue.')
+      }
+      const result = editingArticle
+        ? await supabase.from('articles').update(payload).eq('id', editingArticle.id)
+        : await supabase.from('articles').insert({ ...payload, author_id: user.id })
+      if (result.error) throw result.error
+      setMessage(editingArticle ? 'Article updated. Previous approvals no longer apply to the new version.' : 'Article draft created in the approval queue.')
       setNewArticle({ title: '', summary: '', body: '', sources: '', jurisdiction: '', last_checked_at: '', section: 'journal' })
+      setEditingArticle(null)
       setArticleForm(false)
       await loadDashboard()
     } catch (error) {
@@ -330,17 +352,17 @@ export default function FounderDashboard({ supabase, user, profile }) {
         {!pendingArticles.length && <p className="fd-empty">No articles are waiting for review.</p>}
       </div>}
       {tab === 'articles' && <div className="fd-list">
-        <div className="fd-create-bar"><div><h2>Article workspace</h2><p>Create a draft, then collect all three founder decisions.</p></div><button onClick={() => setArticleForm(value => !value)}>{articleForm ? 'Close form' : 'Create article'}</button></div>
+        <div className="fd-create-bar"><div><h2>Article workspace</h2><p>Create a draft, then collect all three founder decisions.</p></div><button onClick={() => articleForm ? (setArticleForm(false),setEditingArticle(null)) : openArticleEditor()}>{articleForm ? 'Close form' : 'Create article'}</button></div>
         {articleForm && <form className="fd-new-article" onSubmit={createArticle}>
-          <input required value={newArticle.title} onChange={e => setNewArticle(current => ({...current,title:e.target.value}))} placeholder="Article title"/>
+          <input required minLength={3} maxLength={160} value={newArticle.title} onChange={e => setNewArticle(current => ({...current,title:e.target.value}))} placeholder="Article title"/>
           <select value={newArticle.section} onChange={e => setNewArticle(current => ({...current,section:e.target.value}))}>{sections.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select>
-          <textarea required value={newArticle.summary} onChange={e => setNewArticle(current => ({...current,summary:e.target.value}))} placeholder="Short summary"/>
-          <input required maxLength={100} value={newArticle.jurisdiction} onChange={e => setNewArticle(current => ({...current,jurisdiction:e.target.value}))} placeholder="Jurisdiction (e.g. India, England and Wales)"/>
+          <textarea required maxLength={500} value={newArticle.summary} onChange={e => setNewArticle(current => ({...current,summary:e.target.value}))} placeholder="Short summary"/>
+          <input required minLength={2} maxLength={100} value={newArticle.jurisdiction} onChange={e => setNewArticle(current => ({...current,jurisdiction:e.target.value}))} placeholder="Jurisdiction (e.g. India, England and Wales)"/>
           <label className="fd-date-field">Sources last checked<input required type="date" value={newArticle.last_checked_at} onChange={e => setNewArticle(current => ({...current,last_checked_at:e.target.value}))}/></label>
-          <textarea required rows="8" value={newArticle.body} onChange={e => setNewArticle(current => ({...current,body:e.target.value}))} placeholder="Full article text"/>
-          <textarea required rows="4" value={newArticle.sources} onChange={e => setNewArticle(current => ({...current,sources:e.target.value}))} placeholder="Source URLs — one official or reliable link per line"/>
+          <textarea required maxLength={30000} rows="8" value={newArticle.body} onChange={e => setNewArticle(current => ({...current,body:e.target.value}))} placeholder="Full article text"/>
+          <textarea required maxLength={40960} rows="4" value={newArticle.sources} onChange={e => setNewArticle(current => ({...current,sources:e.target.value}))} placeholder="Source URLs — one official or reliable link per line"/>
           <small>Verify each source, jurisdiction and publication date before submitting. Public release still requires all three founder approvals.</small>
-          <button disabled={busyId === 'new-article'}>{busyId === 'new-article' ? 'Saving…' : 'Save draft for review'}</button>
+          <button disabled={busyId === 'new-article'}>{busyId === 'new-article' ? 'Saving…' : editingArticle ? 'Save revised version for review' : 'Save draft for review'}</button>
         </form>}
         {articles.map(article => {
           const votes = currentApprovals(article)
@@ -349,6 +371,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
           return <article className="fd-article" data-reveal key={article.id}>
             <div className="fd-article-head"><div><span className="fd-tag">{article.section.replaceAll('-', ' ')}</span><h2>{article.title}</h2><p>Version {article.content_version} · {article.status.replace('_',' ')} · {article.jurisdiction} · sources checked {article.last_checked_at || 'not recorded'}</p></div><span className="fd-votes">{votes.filter(v => v.decision === 'approve').length}/3 approvals</span></div>
             <p className="fd-summary">{article.summary}</p>
+            <div className="fd-actions-inline"><button type="button" onClick={() => openArticleEditor(article)}>Edit article</button></div>
             {!!article.sources?.length && <div className="fd-source-links"><span>VERIFIABLE SOURCES</span>{article.sources.map((source,index)=>{const url=typeof source==='string'?source:source?.url;return /^https?:\/\//i.test(url||'')?<a key={index} href={url} target="_blank" rel="noopener noreferrer">Source {index+1}</a>:null})}</div>}
             <div className="fd-vote-list">{[0,1,2].map((index) => {
               const vote = votes[index]
