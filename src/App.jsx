@@ -7,7 +7,7 @@ import OfflineHub from './components/OfflineHub'
 
 const nav = [
   ['Home','home'],['The Clarion Journal','journal'],['Case Files','case-files'],['World Affairs','world-affairs'],
-  ['Moot Court','moot-court'],['The Practice Lab','practice-lab'],['Case Drops','case-drops'],['Discussion Forum','forum'],['Contributor Portfolios','portfolios'],['The Juris Guide','juris-guide'],['Know Your Rights','rights'],['About Us','about']
+  ['Moot Court','moot-court'],['The Practice Lab','practice-lab'],['Discussion Forum','forum'],['Case Drops','case-drops'],['Contributor Portfolios','portfolios'],['The Juris Guide','juris-guide'],['Know Your Rights','rights'],['About Us','about']
 ]
 const sections = [
   {title:'The Clarion Journal',tag:'RESEARCH & PERSPECTIVE',desc:'Thoughtful writing on law, justice, policy and the institutions that shape our world.',icon:BookOpen,page:'journal'},
