@@ -184,7 +184,7 @@ function App() {
     return () => { active = false }
   }, [page])
 
-  const go = (target) => { setPage(target); setMobileOpen(false); setSearch(''); window.scrollTo({top:0,behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}) }
+  const go = (target) => { setPage(target); setMobileOpen(false); setSearch(''); window.scrollTo({top:0,behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth'}) }
 
   async function authenticate(e) {
     e.preventDefault()
