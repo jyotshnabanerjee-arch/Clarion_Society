@@ -94,7 +94,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
   async function createArticle(event) {
     event.preventDefault()
     const title = newArticle.title.trim()
-    const sourceLines = newArticle.sources.split(/\\r?\\n/).map(value => value.trim()).filter(Boolean)
+    const sourceLines = newArticle.sources.split(/\r?\n/).map(value => value.trim()).filter(Boolean)
     if (!sourceLines.length) {
       setMessage('Add at least one official or reliable source URL before sending an article for review.')
       return
@@ -196,7 +196,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
           return <article className="fd-article" data-reveal key={article.id}>
             <div className="fd-article-head"><div><span className="fd-tag">{article.section.replaceAll('-', ' ')}</span><h2>{article.title}</h2><p>Version {article.content_version} · {article.status.replace('_',' ')}</p></div><span className="fd-votes">{votes.filter(v => v.decision === 'approve').length}/3 approvals</span></div>
             <p className="fd-summary">{article.summary}</p>
-            {!!article.sources?.length && <div className="fd-source-links"><span>VERIFIABLE SOURCES</span>{article.sources.map((source,index)=>{const url=typeof source==='string'?source:source?.url;return /^https?:\\/\\//i.test(url||'')?<a key={index} href={url} target="_blank" rel="noopener noreferrer">Source {index+1}</a>:null})}</div>}
+            {!!article.sources?.length && <div className="fd-source-links"><span>VERIFIABLE SOURCES</span>{article.sources.map((source,index)=>{const url=typeof source==='string'?source:source?.url;return /^https?:\/\//i.test(url||'')?<a key={index} href={url} target="_blank" rel="noopener noreferrer">Source {index+1}</a>:null})}</div>}
             <div className="fd-vote-list">{[0,1,2].map((index) => {
               const vote = votes[index]
               return <span key={index} className={vote?.decision === 'approve' ? 'approved' : vote?.decision === 'request_changes' ? 'changes' : ''}>{vote?.decision === 'approve' ? <Check size={13}/> : vote?.decision === 'request_changes' ? <XCircle size={13}/> : <Clock3 size={13}/>} {vote ? (vote.founder_id === user.id ? 'Your decision' : 'Founder decision recorded') : 'Awaiting founder'}</span>
