@@ -1,114 +1,160 @@
-import {useEffect,useMemo,useState} from 'react'
-import {BookOpen,Search,Scale,ShieldCheck,Save,Copy,Plus,Trash2,ChevronDown,ExternalLink,LockKeyhole,AlertCircle} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { BookOpen, LockKeyhole, Save, Plus, Trash2, UserRound, ShieldCheck } from 'lucide-react'
 import './OfflineHub.css'
 
-const cases=[
-{id:'river',no:'CL-001',level:'FOUNDATION',area:'Constitutional principles · Public access',title:'The Riverfront Access Petition',brief:'A municipal authority restricts access to a public riverside walkway while a privately managed event venue operates nearby. A student civic group questions the fairness and legal basis of the restriction.',facts:['The walkway has historically been used by residents.','The municipality cites crowd management and safety concerns but has not published a detailed assessment.','The venue operator says the restriction is temporary.','Residents disagree about whether alternative access is practical.'],questions:['What facts must be verified?','Which public-law principles may be relevant?','How should public safety and fair access be balanced?'],tasks:['Prepare a neutral issue map.','Identify primary legal and policy sources.','Write a 500–700 word balanced research note.']},
-{id:'privacy',no:'CL-002',level:'INTERMEDIATE',area:'Digital rights · Privacy · Education',title:'The Campus Data Notice',brief:'A school introduces a digital attendance platform. Students receive a short notice explaining that information will be collected, but it does not clearly explain retention periods or who can access records.',facts:['The platform records entry and exit events.','The notice is available through a student portal.','Some students share devices with family members.','The school says the platform improves administration.'],questions:['What makes a privacy notice meaningful?','What should a student-facing notice explain?','How can administrative needs be balanced with data minimisation?'],tasks:['Create a data-flow diagram.','List questions for the platform provider.','Draft a plain-language notice checklist.']},
-{id:'consumer',no:'CL-003',level:'FOUNDATION',area:'Consumer awareness · Online services',title:'The Subscription That Would Not End',brief:'A fictional online learning service advertises a free trial that converts to a paid plan. A user says the cancellation route was difficult to locate and renewal terms were not prominent.',facts:['The offer page highlights the free trial.','The renewal price appears on a separate terms page.','Cancellation requires several account steps.','The service says the terms were available before sign-up.'],questions:['Which facts are established and which are allegations?','What makes a disclosure clear before purchase?','Which official consumer-information sources should be checked?'],tasks:['Build a fact-versus-claim table.','Identify issues for further research.','Write a neutral student explainer.']}
-]
-const moot=[
-{title:'The Riverfront Access Petition',area:'Constitutional law · Fictional simulation',facts:'A local authority temporarily restricts public access to a riverside walkway during privately organised events. Residents argue that the restriction is excessive; the authority says it is necessary for public safety. No final safety assessment is in the record.',issues:['What evidence should the authority disclose?','How should proportionality and public interest be assessed?','What remedy would be practical and limited?'],petitioner:'Seek transparent reasons, a time-limited review and a fair access plan supported by evidence.',respondent:'Explain the public-safety objective, identify evidence still required and propose safeguards.'},
-{title:'The Campus Data Notice',area:'Privacy and governance · Fictional simulation',facts:'A school uses a digital entry system. Its notice does not clearly state how long records are retained or which roles may access them. The school says the system supports campus administration.',issues:['What should a transparent notice contain?','What safeguards can limit unnecessary access?','How should the policy be reviewed?'],petitioner:'Ask for clear notice, defined retention, access controls and a student-friendly explanation.',respondent:'Explain the administrative purpose and propose proportionate safeguards.'}
-]
-const guide=[
-['Understanding the legal profession','Law includes advocacy, advisory work, research, policy, compliance, public service, academia and legal technology.',['Barrister and advocate roles vary by jurisdiction.','Solicitors, attorneys and in-house counsel have different responsibilities across legal systems.','Policy researchers, academics, legal journalists and legal designers also work with law.']],
-['Studying law in India','An overview of common routes, not an admission or eligibility guarantee.',['Integrated undergraduate law degrees are commonly offered after Class 12.','Universities may use national or institution-specific entrance processes.','Check each current prospectus for eligibility, dates, accepted subjects, fees and selection rules.','Verify current professional-practice rules with the relevant statutory bodies.']],
-['Studying law in the United Kingdom','The UK has distinct legal jurisdictions and professional qualification routes.',['England and Wales, Scotland and Northern Ireland do not share one identical legal system.','Academic study and professional qualification are separate stages.','For England and Wales, check the current Bar Standards Board or Solicitors Regulation Authority route.','International applicants should verify recognition, immigration and funding requirements.']],
-['Building useful skills','Develop core skills before choosing a university or specialisation.',['Read judgments slowly; separate facts, issues, reasoning and outcome.','Practise clear writing, structured speaking and careful citation.','Use primary sources first and record publication dates.','Build digital literacy and use AI tools responsibly.']],
-['Planning opportunities','Use a research-first approach to competitions, scholarships and experience.',['Keep a calendar of verified deadlines and eligibility requirements.','Prefer official university and organiser pages over reposted summaries.','Be cautious of anyone promising guaranteed admission, scholarships or internships.','Ask a trusted school adviser or guardian to review major education decisions.']]
-]
-const rights=[
-['Fundamental rights: the basics','CONSTITUTION','The Constitution of India recognises fundamental rights in Part III. Their scope, limits, enforcement and application depend on the constitutional text and judicial interpretation.','Read the Constitution and relevant judgments from official or recognised legal repositories.'],
-['How to read a legal notice','LEGAL LITERACY','A legal notice is a communication whose meaning depends on its contents, context and applicable law. A template cannot tell you whether a notice is valid or what response is appropriate.','For a real notice, do not post it publicly. Ask a parent or guardian to help you reach a qualified legal professional.'],
-['Digital privacy and consent','DIGITAL LIFE','Privacy questions can involve what information is collected, why it is collected, who can access it, how long it is kept and what choices are available.','Use official regulator and government material. Never share passwords, identity documents or private records.'],
-['Consumer awareness','EVERYDAY RIGHTS','Consumer issues may involve product descriptions, service quality, billing, refunds and complaint procedures. The correct process depends on jurisdiction and facts.','Check current official consumer-protection information and keep transaction records private.'],
-['Finding reliable legal information','RESEARCH SKILLS','Start with legislation, official government publications, court websites and regulator guidance. Commentary helps explain context but is not a substitute for primary sources.','Record the title, issuing body, date, jurisdiction and link. Check whether the material has been amended.']
-]
-const starter=[{id:'welcome',title:'Welcome to the discussion preview',topic:'Community',body:'Use this space to practise respectful, evidence-led discussion. This is a local preview: posts are visible only in this browser and are not sent to Clarion or other members.',date:'Preview notice',author:'Clarion team'}]
-const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}}
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+const blankProfile = { name: '', bio: '', interests: '', projects: [] }
+const readLocal = (key, fallback) => {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback }
+}
 
-export default function OfflineHub({page,onNotice=()=>{},supabase=null,user=null}){
-const [q,setQ]=useState(''),[chosen,setChosen]=useState('river'),[notes,setNotes]=useState(()=>read('clarion_case_notes',{}))
-const [side,setSide]=useState(()=>read('clarion_moot_side','petitioner')),[issues,setIssues]=useState(()=>read('clarion_moot_issues','')),[argumentsText,setArgumentsText]=useState(()=>read('clarion_moot_arguments','')),[sources,setSources]=useState(()=>read('clarion_moot_sources',''))
-const [open,setOpen]=useState(0),[posts,setPosts]=useState(()=>read('clarion_local_posts',starter)),[composer,setComposer]=useState(false),[title,setTitle]=useState(''),[body,setBody]=useState(''),[topic,setTopic]=useState('Legal concepts')
-const [profile,setProfile]=useState(()=>read('clarion_portfolio',{name:'',bio:'',interests:'',projects:[]})),[project,setProject]=useState(''),[summary,setSummary]=useState('')
-useEffect(()=>store('clarion_case_notes',notes),[notes]);useEffect(()=>store('clarion_moot_side',side),[side]);useEffect(()=>store('clarion_moot_issues',issues),[issues]);useEffect(()=>store('clarion_moot_arguments',argumentsText),[argumentsText]);useEffect(()=>store('clarion_moot_sources',sources),[sources]);useEffect(()=>store('clarion_local_posts',posts),[posts]);useEffect(()=>store('clarion_portfolio',profile),[profile])
-useEffect(()=>{
- if(!supabase||!user?.id)return
- let cancelled=false
- const loadProgress=async()=>{
-  const {data,error}=await supabase.from('learning_progress').select('feature,item_key,payload').eq('user_id',user.id)
-  if(cancelled)return
-  if(error){onNotice('Your account is connected, but saved learning progress could not be loaded.');return}
-  const remoteNotes={}
-  let remoteProfile=null
-  for(const row of data||[]){
-   if(row.feature==='case-drop'&&row.payload&&typeof row.payload.notes==='string')remoteNotes[row.item_key]=row.payload.notes
-   if(row.feature==='portfolio'&&row.item_key==='profile'&&row.payload&&typeof row.payload==='object')remoteProfile=row.payload
+export default function OfflineHub({ page, onNotice = () => {}, supabase = null, user = null }) {
+  const [profile, setProfile] = useState(() => {
+    const saved = readLocal('clarion_portfolio', blankProfile)
+    return { ...blankProfile, ...saved, projects: Array.isArray(saved?.projects) ? saved.projects : [] }
+  })
+  const [projectTitle, setProjectTitle] = useState('')
+  const [projectSummary, setProjectSummary] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    try { localStorage.setItem('clarion_portfolio', JSON.stringify(profile)) } catch {
+      onNotice('This browser could not save the local portfolio draft.')
+    }
+  }, [profile, onNotice])
+
+  useEffect(() => {
+    if (!supabase || !user?.id) return
+    let active = true
+    const load = async () => {
+      try {
+        const { data, error } = await supabase.from('learning_progress')
+          .select('payload').eq('user_id', user.id).eq('feature', 'portfolio').eq('item_key', 'profile').maybeSingle()
+        if (error) throw error
+        if (active && data?.payload && typeof data.payload === 'object') {
+          setProfile(previous => {
+            const next = { ...blankProfile, ...previous, ...data.payload }
+            return { ...next, projects: Array.isArray(next.projects) ? next.projects : [] }
+          })
+        }
+      } catch {
+        if (active) onNotice('Your private portfolio draft is saved on this device; account sync could not be checked.')
+      }
+    }
+    load()
+    return () => { active = false }
+  }, [supabase, user?.id, onNotice])
+
+  async function syncPortfolio(nextProfile) {
+    if (!supabase || !user?.id) {
+      onNotice('Portfolio saved privately on this device. Sign in to sync it across devices.')
+      return
+    }
+    setBusy(true)
+    try {
+      const { error } = await supabase.from('learning_progress').upsert({
+        user_id: user.id,
+        feature: 'portfolio',
+        item_key: 'profile',
+        payload: nextProfile,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id,feature,item_key' })
+      if (error) throw error
+      onNotice('Your private portfolio draft has synced to your Clarion account.')
+    } catch (error) {
+      onNotice('Your changes remain saved on this device. Account sync failed: ' + (error?.message || 'Please try again.'))
+    } finally {
+      setBusy(false)
+    }
   }
-  if(Object.keys(remoteNotes).length)setNotes(previous=>({...previous,...remoteNotes}))
-  if(remoteProfile)setProfile(previous=>({...previous,...remoteProfile}))
- }
- loadProgress()
- return()=>{cancelled=true}
-},[supabase,user?.id])
-const found=useMemo(()=>cases.filter(c=>(c.title+c.area+c.brief).toLowerCase().includes(q.toLowerCase())),[q])
-const active=cases.find(c=>c.id===chosen)||cases[0]
-const save=(e,msg)=>{e.preventDefault();onNotice(msg)}
-const syncProgress=async(feature,itemKey,payload)=>{
- if(!supabase||!user){onNotice('Saved on this device. Sign in to sync this work to your Clarion account.');return false}
- const {error}=await supabase.from('learning_progress').upsert(
-  {user_id:user.id,feature,item_key:itemKey,payload,updated_at:new Date().toISOString()},
-  {onConflict:'user_id,feature,item_key'}
- )
- if(error){onNotice('Could not sync yet: '+error.message);return false}
- onNotice('Saved to your Clarion account. Your work will be available when you sign in on another device.')
- return true
-}
-const saveCaseNotes=async e=>{
- e.preventDefault()
- await syncProgress('case-drop',active.id,{notes:notes[active.id]||''})
-}
-const savePortfolio=async e=>{
- e.preventDefault()
- await syncProgress('portfolio','profile',profile)
-}
-const copy=async t=>{try{await navigator.clipboard.writeText(t);onNotice('Copied.')}catch{onNotice('Select the text to copy it manually.')}}
-const addPost=e=>{e.preventDefault();if(!title.trim()||!body.trim())return;setPosts([{id:'p-'+Date.now(),title:title.trim(),topic,body:body.trim(),date:new Date().toLocaleDateString(),author:'Local preview user'},...posts]);setTitle('');setBody('');setComposer(false);onNotice('Saved in this browser only. No other member can see it.')}
-const addProject=async e=>{
- e.preventDefault()
- if(!project.trim())return
- const next={...profile,projects:[...profile.projects,{id:'x-'+Date.now(),title:project,summary}]}
- setProfile(next);setProject('');setSummary('')
- await syncProgress('portfolio','profile',next)
-}
-const clear=()=>{if(!window.confirm('Clear the local preview data saved in this browser?'))return;setNotes({});setPosts(starter);setProfile({name:'',bio:'',interests:'',projects:[]});setIssues('');setArgumentsText('');setSources('');onNotice('Local preview data cleared.')}
 
-if(page==='case-drops')return <div className="offline-hub">
-<div className="oh-banner"><div><span className="oh-kicker">PRACTICE LAB / CASE DROPS</span><h2>Think through the facts.<br/><em>Build the argument.</em></h2><p>Fictional case briefs for research, issue-spotting and structured writing. Choose a brief, work through the questions and save a private draft.</p></div><div className="oh-mark"><Scale size={52}/><span>CL / 01</span></div></div>
-<div className="oh-toolbar"><label><Search size={16}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search briefs or subject areas"/></label><span>{found.length} learning briefs</span></div>
-<div className="oh-case-layout"><div className="oh-case-list">{found.map(c=><button key={c.id} className={chosen===c.id?'oh-case-option selected':'oh-case-option'} onClick={()=>setChosen(c.id)}><span>{c.no} · {c.level}</span><b>{c.title}</b><small>{c.area}</small></button>)}</div>
-<article className="oh-detail"><div className="oh-kicker">{active.no} / {active.level}</div><h3>{active.title}</h3><p className="oh-muted">{active.area}</p><h4>THE BRIEF</h4><p>{active.brief}</p><h4>KNOWN FACTS</h4><ul>{active.facts.map(x=><li key={x}>{x}</li>)}</ul><h4>QUESTIONS TO EXPLORE</h4><ol>{active.questions.map(x=><li key={x}>{x}</li>)}</ol><h4>YOUR TASK</h4><ul>{active.tasks.map(x=><li key={x}>{x}</li>)}</ul><div className="oh-warning"><ShieldCheck size={16}/> Fictional learning material only. Do not submit real disputes, private records or identifying details.</div>
-<form className="oh-work" onSubmit={saveCaseNotes}><span className="oh-kicker">PRIVATE WORKSPACE</span><h4>Your research notes</h4><textarea rows="7" value={notes[active.id]||''} onChange={e=>setNotes(n=>({...n,[active.id]:e.target.value}))} placeholder="Separate established facts, questions, sources to verify and provisional analysis…"/><div className="oh-actions"><button className="oh-primary"><Save size={14}/> Save draft</button><button type="button" className="oh-quiet" onClick={()=>copy(notes[active.id]||'')}><Copy size={14}/> Copy notes</button></div><small>{user?'Saved to your account when you press save.':'Saved on this device only. Sign in to sync across devices.'} This is a private draft, not a submission portal.</small></form></article></div></div>
+  async function savePortfolio(event) {
+    event.preventDefault()
+    await syncPortfolio(profile)
+  }
 
-if(page==='moot-court')return <div className="offline-hub"><div className="oh-intro"><span className="oh-kicker">CLARION / MOOT COURT ROOM</span><h2>Argue both sides.<br/><em>Understand the issue.</em></h2><p>Fictional problem packs for legal reasoning, research and respectful oral advocacy. These exercises do not reproduce actual court procedure.</p></div>
-<div className="oh-moot-grid">{moot.map((m,i)=><article className="oh-card" key={m.title}><span className="oh-kicker">0{i+1} / CASE FILE</span><h3>{m.title}</h3><small>{m.area}</small><h4>FACT PATTERN</h4><p>{m.facts}</p><h4>ISSUES FOR THE BENCH</h4><ol>{m.issues.map(x=><li key={x}>{x}</li>)}</ol><div className="oh-side"><div><b>PETITIONER STARTING POINT</b><p>{m.petitioner}</p></div><div><b>RESPONDENT STARTING POINT</b><p>{m.respondent}</p></div></div></article>)}</div>
-<form className="oh-work oh-memorial" onSubmit={e=>save(e,'Moot Court memorial saved locally. It has not been submitted to a bench or team.')}><span className="oh-kicker">MEMORIAL BUILDER</span><h3>Prepare your written submission</h3><label>Choose your side<select value={side} onChange={e=>setSide(e.target.value)}><option value="petitioner">Petitioner</option><option value="respondent">Respondent</option><option value="bench">Bench research notes</option></select></label><label>Issues presented<textarea rows="3" value={issues} onChange={e=>setIssues(e.target.value)} placeholder="List the questions the bench must decide."/></label><label>Arguments and reasoning<textarea rows="6" value={argumentsText} onChange={e=>setArgumentsText(e.target.value)} placeholder="State your position, reasoning, counterarguments and proposed remedy."/></label><label>Sources to verify<textarea rows="3" value={sources} onChange={e=>setSources(e.target.value)} placeholder="List legislation, judgments and official materials to check."/></label><button className="oh-primary"><Save size={14}/> Save memorial draft</button><small>Private draft only. Team allocation, judging and live submissions are not active.</small></form></div>
+  async function addProject(event) {
+    event.preventDefault()
+    const title = projectTitle.trim()
+    if (!title) return
+    if (profile.projects.length >= 10) {
+      onNotice('You can add up to 10 portfolio entries.')
+      return
+    }
+    const next = {
+      ...profile,
+      projects: [...profile.projects, { id: globalThis.crypto?.randomUUID?.() || 'work-' + Date.now(), title, summary: projectSummary.trim() }]
+    }
+    setProfile(next)
+    setProjectTitle('')
+    setProjectSummary('')
+    await syncPortfolio(next)
+  }
 
-if(page==='forum')return <div className="offline-hub"><div className="oh-intro"><span className="oh-kicker">CLARION / DISCUSSION FORUM</span><h2>Good questions.<br/><em>Better conversations.</em></h2><p>A preview of the future moderated discussion space. Keep posts respectful, evidence-led and free of personal or confidential information.</p></div>
-<div className="oh-forum-head"><span><b>{posts.length}</b> local preview threads</span><button className="oh-primary" onClick={()=>setComposer(!composer)}><Plus size={14}/> New discussion</button></div>
-{composer&&<form className="oh-work" onSubmit={addPost}><label>Topic<select value={topic} onChange={e=>setTopic(e.target.value)}><option>Legal concepts</option><option>Constitution and governance</option><option>World affairs</option><option>Law and technology</option><option>Student pathways</option></select></label><label>Discussion title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength="100" required/></label><label>Your post<textarea rows="5" value={body} onChange={e=>setBody(e.target.value)} maxLength="1800" required placeholder="Explain your question or position. Include sources where possible."/></label><div className="oh-actions"><button className="oh-primary">Save local preview post</button><button type="button" className="oh-quiet" onClick={()=>setComposer(false)}>Cancel</button></div></form>}
-<div className="oh-warning"><ShieldCheck size={16}/> Community standard: no personal legal cases, identifying details, private messages, harassment or unverified allegations. This preview has no live moderation or public visibility.</div>
-<div className="oh-posts">{posts.map(p=><article className="oh-post" key={p.id}><div><span>{p.topic}</span><small>{p.date} · {p.author}</small></div><h3>{p.title}</h3><p>{p.body}</p>{p.id!=='welcome'&&<button className="oh-quiet" onClick={()=>setPosts(a=>a.filter(x=>x.id!==p.id))}><Trash2 size={13}/> Remove local post</button>}</article>)}</div><p className="oh-private"><LockKeyhole size={14}/> Posts are stored only in this browser. They are not uploaded or visible to other members.</p></div>
+  function removeProject(id) {
+    setProfile(current => ({ ...current, projects: current.projects.filter(item => item.id !== id) }))
+  }
 
-if(page==='juris-guide')return <div className="offline-hub"><div className="oh-intro"><span className="oh-kicker">CLARION / THE JURIS GUIDE</span><h2>A clearer route into <em>the study of law.</em></h2><p>An introductory resource for exploring legal careers, education pathways, skills and opportunities. Requirements change; verify details with the relevant university or regulator.</p></div><div className="oh-warning"><AlertCircle size={16}/> Orientation only, not an admissions decision. India and the UK have different routes; the UK itself has multiple legal jurisdictions.</div>
-<div className="oh-accordion">{guide.map((s,i)=><article key={s[0]}><button onClick={()=>setOpen(open===i?-1:i)}><span className="oh-kicker">0{i+1}</span><span><b>{s[0]}</b><small>{s[1]}</small></span><ChevronDown size={17}/></button>{open===i&&<ul>{s[2].map(x=><li key={x}>{x}</li>)}</ul>}</article>)}</div>
-<div className="oh-links"><a href="https://consortiumofnlus.ac.in/" target="_blank" rel="noreferrer"><ExternalLink size={14}/> Consortium of NLUs</a><a href="https://www.barstandardsboard.org.uk/" target="_blank" rel="noreferrer"><ExternalLink size={14}/> Bar Standards Board</a><a href="https://www.sra.org.uk/" target="_blank" rel="noreferrer"><ExternalLink size={14}/> Solicitors Regulation Authority</a><a href="https://www.barcouncilofindia.org/" target="_blank" rel="noreferrer"><ExternalLink size={14}/> Bar Council of India</a></div></div>
+  if (page === 'case-drops') return <div className="offline-hub">
+    <div className="oh-empty" data-reveal>
+      <BookOpen size={28}/>
+      <span className="oh-kicker">CLARION / CASE DROPS</span>
+      <h3>No Case Drops have been published yet.</h3>
+      <p>Research briefs will appear here after the Clarion team prepares and approves them. This section is intentionally empty for now.</p>
+    </div>
+  </div>
 
-if(page==='rights')return <div className="offline-hub"><div className="oh-intro"><span className="oh-kicker">CLARION / KNOW YOUR RIGHTS</span><h2>Legal awareness begins<br/><em>with reliable information.</em></h2><p>Plain-language introductions to legal concepts and civic institutions. These explain general ideas, not what someone should do in an individual situation.</p></div><div className="oh-accordion">{rights.map((t,i)=><article key={t[0]}><button onClick={()=>setOpen(open===i?-1:i)}><span className="oh-kicker">0{i+1} / {t[1]}</span><span><b>{t[0]}</b></span><ChevronDown size={17}/></button>{open===i&&<div className="oh-expanded"><p>{t[2]}</p><div><ShieldCheck size={15}/>{t[3]}</div></div>}</article>)}</div></div>
+  if (page === 'juris-guide') return <div className="offline-hub">
+    <div className="oh-empty" data-reveal>
+      <BookOpen size={28}/>
+      <span className="oh-kicker">CLARION / THE JURIS GUIDE</span>
+      <h3>The Juris Guide is being prepared.</h3>
+      <p>Verified pathway guidance, study resources and official references will be added after editorial review. No admissions or career information is being presented as current until it has been checked.</p>
+    </div>
+  </div>
 
-if(page==='portfolios')return <div className="offline-hub"><div className="oh-intro"><span className="oh-kicker">CLARION / CONTRIBUTOR PORTFOLIOS</span><h2>Document the work.<br/><em>Show the learning.</em></h2><p>Build a private draft portfolio of research, projects and skills. Sign in to sync it to your account; nothing here is public or verified.</p></div><div className="oh-portfolio"><form className="oh-work" onSubmit={savePortfolio}><span className="oh-kicker">YOUR DRAFT PROFILE</span><label>Display name or pseudonym<input value={profile.name} maxLength="60" onChange={e=>setProfile(p=>({...p,name:e.target.value}))} placeholder="How you would like to be credited"/></label><label>Short introduction<textarea rows="3" maxLength="500" value={profile.bio} onChange={e=>setProfile(p=>({...p,bio:e.target.value}))} placeholder="What subjects or questions interest you?"/></label><label>Areas of interest<input value={profile.interests} maxLength="180" onChange={e=>setProfile(p=>({...p,interests:e.target.value}))} placeholder="e.g. constitutional law, technology policy"/></label><button className="oh-primary"><Save size={14}/> Save profile draft</button></form><div className="oh-card"><span className="oh-kicker">PROJECTS & CONTRIBUTIONS</span><h3>{profile.name||'Your portfolio'}</h3><p>{profile.bio||'Your introduction will appear here.'}</p><small>{profile.interests||'Areas of interest not added yet'}</small><form className="oh-work" onSubmit={addProject}><input value={project} onChange={e=>setProject(e.target.value)} required maxLength="90" placeholder="Project title"/><textarea rows="3" value={summary} onChange={e=>setSummary(e.target.value)} maxLength="350" placeholder="What did you research or create?"/><button className="oh-primary"><Plus size={14}/> Add project</button></form>{profile.projects.map(p=><article className="oh-project" key={p.id}><b>{p.title}</b><p>{p.summary}</p><button className="oh-quiet" onClick={()=>setProfile(s=>({...s,projects:s.projects.filter(x=>x.id!==p.id)}))}><Trash2 size={13}/> Remove</button></article>)}</div></div><div className="oh-warning"><LockKeyhole size={16}/> Private to your account when signed in; otherwise saved only in this browser. Do not add phone numbers, home addresses, school IDs or private documents. Verification and public profiles are not active.</div></div>
-return <div className="offline-hub"><div className="oh-empty"><BookOpen/><h3>Section in preparation</h3></div></div>
+  if (page === 'rights') return <div className="offline-hub">
+    <div className="oh-empty" data-reveal>
+      <ShieldCheck size={28}/>
+      <span className="oh-kicker">CLARION / KNOW YOUR RIGHTS</span>
+      <h3>Legal-awareness resources are in preparation.</h3>
+      <p>General educational explainers will be published here after source verification and editorial approval. This section will not provide individual legal advice.</p>
+    </div>
+  </div>
+
+  if (page === 'portfolios') return <div className="offline-hub">
+    <div className="oh-intro" data-reveal>
+      <span className="oh-kicker">CLARION / CONTRIBUTOR PORTFOLIOS</span>
+      <h2>Document the work.<br/><em>Show the learning.</em></h2>
+      <p>Build a private draft portfolio of research, projects and skills. Nothing is public or verified unless you choose to make selected work visible through your member profile.</p>
+    </div>
+    <div className="oh-portfolio">
+      <form className="oh-work" onSubmit={savePortfolio} data-reveal>
+        <span className="oh-kicker">YOUR PRIVATE DRAFT</span>
+        <label>Display name or pseudonym<input value={profile.name} maxLength={60} onChange={event => setProfile(current => ({ ...current, name: event.target.value }))} placeholder="How you would like to be credited"/></label>
+        <label>Short introduction<textarea rows={3} maxLength={450} value={profile.bio} onChange={event => setProfile(current => ({ ...current, bio: event.target.value }))} placeholder="What subjects or questions interest you?"/></label>
+        <label>Areas of interest<input value={profile.interests} maxLength={180} onChange={event => setProfile(current => ({ ...current, interests: event.target.value }))} placeholder="e.g. public policy, constitutional studies"/></label>
+        <button className="oh-primary" disabled={busy}><Save size={14}/>{busy ? 'Saving…' : 'Save profile draft'}</button>
+        <small>Do not include phone numbers, home addresses, school IDs or private documents.</small>
+      </form>
+      <div className="oh-card" data-reveal>
+        <span className="oh-kicker">PROJECTS & CONTRIBUTIONS</span>
+        <h3>{profile.name || 'Your portfolio'}</h3>
+        <p>{profile.bio || 'Your introduction will appear here.'}</p>
+        <small>{profile.interests || 'Areas of interest not added yet'}</small>
+        <form className="oh-work" onSubmit={addProject}>
+          <label>Project title<input value={projectTitle} onChange={event => setProjectTitle(event.target.value)} required maxLength={90} placeholder="Research or project title"/></label>
+          <label>Short description<textarea rows={3} value={projectSummary} onChange={event => setProjectSummary(event.target.value)} maxLength={350} placeholder="What did you explore or create?"/></label>
+          <button className="oh-primary" disabled={busy || profile.projects.length >= 10}><Plus size={14}/>Add project</button>
+        </form>
+        {profile.projects.map(item => <article className="oh-project" key={item.id}>
+          <b>{item.title}</b><p>{item.summary}</p>
+          <button className="oh-quiet" type="button" onClick={() => removeProject(item.id)}><Trash2 size={13}/>Remove</button>
+        </article>)}
+        {!profile.projects.length && <div className="oh-empty compact"><UserRound size={22}/><p>Your saved projects will appear here.</p></div>}
+      </div>
+    </div>
+    <div className="oh-warning"><LockKeyhole size={16}/> Your draft stays private to your account when signed in, or in this browser when signed out. You control what is later shared.</div>
+  </div>
+
+  return <div className="offline-hub"><div className="oh-empty"><BookOpen/><h3>Section in preparation</h3></div></div>
 }
