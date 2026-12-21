@@ -5,9 +5,26 @@ import './ClarionLibrary.css'
 const BUCKET = 'clarion-library'
 const MAX_FILE_SIZE = 20 * 1024 * 1024
 const ALLOWED_TYPES = new Set(['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','text/plain'])
+const ALLOWED_EXTENSIONS = new Set(['pdf','doc','docx','txt'])
 const TYPE_LABELS = { judgment:'Judgment', legislation:'Legislation', article:'Research paper', report:'Report', guide:'Study guide', other:'Other' }
 const CATEGORIES = ['Constitutional Law','Criminal Law','Civil Law','International Law','Human Rights','Public Policy','Legal Education','Other']
 const JURISDICTIONS = ['India','United Kingdom','International','Comparative','Other']
+const EMPTY_UPLOAD = {title:'',description:'',category:CATEGORIES[0],resource_type:'other',jurisdiction:'India',source_url:'',status:'draft',file:null}
+
+function validateSourceUrl(value) {
+  if (!value.trim()) return true
+  try {
+    const url = new URL(value.trim())
+    return url.protocol === 'https:' || url.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
+function validateFile(file) {
+  const extension = file.name.split('.').pop()?.toLowerCase()
+  return ALLOWED_EXTENSIONS.has(extension) && ALLOWED_TYPES.has(file.type) && file.size > 0 && file.size <= MAX_FILE_SIZE
+}
 
 export default function ClarionLibrary({ supabase, user, profile, onNotice, onSignIn }) {
   const canManage = ['founder','editor'].includes(profile?.role)
@@ -18,24 +35,30 @@ export default function ClarionLibrary({ supabase, user, profile, onNotice, onSi
   const [kind,setKind] = useState('all')
   const [showUpload,setShowUpload] = useState(false)
   const [busy,setBusy] = useState(false)
-  const [upload,setUpload] = useState({title:'',description:'',category:CATEGORIES[0],resource_type:'other',jurisdiction:'India',source_url:'',status:'draft',file:null})
+  const [upload,setUpload] = useState(EMPTY_UPLOAD)
 
   const refresh = useCallback(async () => {
     if (!supabase) { setResources([]); setLoading(false); return }
     setLoading(true)
-    let request = supabase.from('library_resources').select('id,title,description,category,resource_type,jurisdiction,source_url,file_name,mime_type,file_size,storage_path,status,created_at,created_by').order('created_at',{ascending:false})
-    if (!canManage) request = request.eq('status','published')
-    const {data,error} = await request
-    if (error) onNotice?.('The Clarion Library could not load: '+error.message)
-    else setResources(data || [])
-    setLoading(false)
+    try {
+      let request = supabase.from('library_resources').select('id,title,description,category,resource_type,jurisdiction,source_url,file_name,mime_type,file_size,storage_path,status,created_at,created_by').order('created_at',{ascending:false})
+      if (!canManage) request = request.eq('status','published')
+      const {data,error} = await request
+      if (error) throw error
+      setResources(data || [])
+    } catch (error) {
+      onNotice?.('The Clarion Library could not load: '+(error?.message || 'Unexpected error.'))
+      setResources([])
+    } finally {
+      setLoading(false)
+    }
   },[supabase,canManage,onNotice])
 
   useEffect(()=>{refresh()},[refresh])
 
   const visible = useMemo(()=>resources.filter(item=>{
     const haystack = [item.title,item.description,item.category,item.resource_type,item.jurisdiction].join(' ').toLowerCase()
-    return haystack.includes(query.toLowerCase()) && (category==='all'||item.category===category) && (kind==='all'||item.resource_type===kind)
+    return haystack.includes(query.trim().toLowerCase()) && (category==='all'||item.category===category) && (kind==='all'||item.resource_type===kind)
   }),[resources,query,category,kind])
 
   function updateUpload(key,value){setUpload(current=>({...current,[key]:value}))}
@@ -47,49 +70,92 @@ export default function ClarionLibrary({ supabase, user, profile, onNotice, onSi
     if(!supabase){onNotice?.('The library is not connected to Supabase yet.');return}
     const file=upload.file
     if(!file){onNotice?.('Choose a PDF, Word document or text file first.');return}
-    if(!ALLOWED_TYPES.has(file.type)){onNotice?.('Unsupported file type. Upload a PDF, DOC, DOCX or TXT file.');return}
-    if(file.size>MAX_FILE_SIZE){onNotice?.('The file is larger than the 20 MB limit.');return}
+    if(!validateFile(file)){onNotice?.('Choose a valid PDF, DOC, DOCX or TXT file no larger than 20 MB.');return}
+    if(upload.title.trim().length < 2 || upload.title.trim().length > 140){onNotice?.('The title must contain between 2 and 140 characters.');return}
+    if(!validateSourceUrl(upload.source_url)){onNotice?.('The source URL must be a valid HTTP or HTTPS address.');return}
+
     setBusy(true)
-    const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(-100) || 'resource'
-    const path=user.id+'/'+crypto.randomUUID()+'-'+safeName
-    const {error:uploadError}=await supabase.storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:false})
-    if(uploadError){setBusy(false);onNotice?.('Upload failed: '+uploadError.message);return}
-    const {error:insertError}=await supabase.from('library_resources').insert({
-      title:upload.title.trim(),description:upload.description.trim(),category:upload.category,
-      resource_type:upload.resource_type,jurisdiction:upload.jurisdiction,
-      source_url:upload.source_url.trim()||null,file_name:file.name,mime_type:file.type,file_size:file.size,
-      storage_path:path,status:upload.status,created_by:user.id
-    })
-    if(insertError){
-      await supabase.storage.from(BUCKET).remove([path])
-      setBusy(false);onNotice?.('The file uploaded, but its library record could not be saved: '+insertError.message);return
+    let uploadedPath = null
+    try {
+      const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(-100) || 'resource'
+      const path=user.id+'/'+crypto.randomUUID()+'-'+safeName
+      uploadedPath = path
+      const {error:uploadError}=await supabase.storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:false})
+      if(uploadError) throw uploadError
+
+      const {error:insertError}=await supabase.from('library_resources').insert({
+        title:upload.title.trim(),description:upload.description.trim(),category:upload.category,
+        resource_type:upload.resource_type,jurisdiction:upload.jurisdiction,
+        source_url:upload.source_url.trim()||null,file_name:file.name,mime_type:file.type,file_size:file.size,
+        storage_path:path,status:upload.status,created_by:user.id
+      })
+      if(insertError) throw insertError
+
+      uploadedPath = null
+      setUpload(EMPTY_UPLOAD)
+      setShowUpload(false)
+      onNotice?.(upload.status==='published'?'Resource uploaded and published.':'Resource uploaded and saved as a draft.')
+      await refresh()
+    } catch (error) {
+      if(uploadedPath) {
+        try {
+          const {error:cleanupError}=await supabase.storage.from(BUCKET).remove([uploadedPath])
+          if(cleanupError) onNotice?.('Upload failed and temporary file cleanup needs administrator attention: '+cleanupError.message)
+        } catch {
+          onNotice?.('Upload failed and temporary file cleanup could not be confirmed. Please contact an administrator.')
+        }
+      }
+      onNotice?.('Upload failed: '+(error?.message || 'Unexpected error.'))
+    } finally {
+      setBusy(false)
     }
-    setBusy(false)
-    setUpload({title:'',description:'',category:CATEGORIES[0],resource_type:'other',jurisdiction:'India',source_url:'',status:'draft',file:null})
-    setShowUpload(false)
-    onNotice?.(upload.status==='published'?'Resource uploaded and published.':'Resource uploaded and saved as a draft.')
-    refresh()
   }
 
   async function openResource(item){
-    const {data,error}=await supabase.storage.from(BUCKET).createSignedUrl(item.storage_path,60)
-    if(error){onNotice?.('This file could not be opened: '+error.message);return}
-    window.open(data.signedUrl,'_blank','noopener,noreferrer')
+    if(!supabase) return
+    // Open synchronously during the click gesture so popup blockers do not reject it.
+    const tab = window.open('about:blank','_blank')
+    if(!tab){onNotice?.('Your browser blocked the new tab. Allow pop-ups for this site and try again.');return}
+    try {
+      const {data,error}=await supabase.storage.from(BUCKET).createSignedUrl(item.storage_path,60)
+      if(error) throw error
+      tab.opener = null
+      tab.location.href = data.signedUrl
+    } catch(error) {
+      tab.close()
+      onNotice?.('This file could not be opened: '+(error?.message || 'Unexpected error.'))
+    }
   }
 
   async function changeStatus(item,status){
-    const {error}=await supabase.from('library_resources').update({status}).eq('id',item.id)
-    if(error) onNotice?.('Resource status could not be updated: '+error.message)
-    else {onNotice?.(status==='published'?'Resource published.':'Resource saved as a draft.');refresh()}
+    if(!canManage || !supabase) return
+    try {
+      const {error}=await supabase.from('library_resources').update({status}).eq('id',item.id)
+      if(error) throw error
+      onNotice?.(status==='published'?'Resource published.':'Resource saved as a draft.')
+      await refresh()
+    } catch(error) {
+      onNotice?.('Resource status could not be updated: '+(error?.message || 'Unexpected error.'))
+    }
   }
 
   async function removeResource(item){
-    if(!window.confirm('Remove this library resource? This also deletes its uploaded file.'))return
-    const {error}=await supabase.from('library_resources').delete().eq('id',item.id)
-    if(error){onNotice?.('Resource could not be removed: '+error.message);return}
-    await supabase.storage.from(BUCKET).remove([item.storage_path])
-    onNotice?.('Resource removed from the library.')
-    refresh()
+    if(!canManage || !supabase || !window.confirm('Remove this library resource? This also deletes its uploaded file.')) return
+    try {
+      const {error}=await supabase.from('library_resources').delete().eq('id',item.id)
+      if(error) throw error
+      let cleanupWarning = ''
+      try {
+        const {error:storageError}=await supabase.storage.from(BUCKET).remove([item.storage_path])
+        if(storageError) cleanupWarning = ' The catalogue entry was removed, but its stored file could not be deleted and needs administrator cleanup.'
+      } catch {
+        cleanupWarning = ' The catalogue entry was removed, but file cleanup could not be confirmed.'
+      }
+      onNotice?.('Resource removed from the library.'+cleanupWarning)
+      await refresh()
+    } catch(error) {
+      onNotice?.('Resource could not be removed: '+(error?.message || 'Unexpected error.'))
+    }
   }
 
   return <section className="clarion-library">
@@ -109,7 +175,7 @@ export default function ClarionLibrary({ supabase, user, profile, onNotice, onSi
     {showUpload&&canManage&&<form className="library-upload-panel" onSubmit={submitUpload}>
       <div className="library-panel-heading"><div><span className="library-kicker">EDITOR WORKSPACE</span><h3>Add a resource</h3><p>Upload a document and enter its catalogue details. Nothing is preloaded.</p></div><button type="button" className="library-close" onClick={()=>setShowUpload(false)} aria-label="Close upload form"><X size={18}/></button></div>
       <div className="library-form-grid">
-        <label className="wide">Resource title<input required maxLength={140} value={upload.title} onChange={e=>updateUpload('title',e.target.value)} placeholder="Enter the document title"/></label>
+        <label className="wide">Resource title<input required minLength={2} maxLength={140} value={upload.title} onChange={e=>updateUpload('title',e.target.value)} placeholder="Enter the document title"/></label>
         <label className="wide">Short description<textarea rows="3" maxLength={600} value={upload.description} onChange={e=>updateUpload('description',e.target.value)} placeholder="Add a short description for readers"/></label>
         <label>Subject<select value={upload.category} onChange={e=>updateUpload('category',e.target.value)}>{CATEGORIES.map(value=><option key={value}>{value}</option>)}</select></label>
         <label>Resource type<select value={upload.resource_type} onChange={e=>updateUpload('resource_type',e.target.value)}>{Object.entries(TYPE_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
@@ -125,9 +191,9 @@ export default function ClarionLibrary({ supabase, user, profile, onNotice, onSi
     {loading?<div className="library-empty"><RefreshCw size={22}/><h3>Loading the library</h3><p>Retrieving available resources.</p></div>:visible.length===0?<div className="library-empty"><FolderOpen size={27}/><h3>{resources.length?'No matching resources':'The library is ready for its first upload.'}</h3><p>{resources.length?'Try changing your search or filters.':'No legal content has been added yet. Authorised editors can upload documents directly from this page.'}</p>{canManage&&<button className="library-upload-trigger" onClick={()=>setShowUpload(true)}><UploadCloud size={15}/> Upload the first resource</button>}</div>:<div className="library-grid">{visible.map(item=><article className="library-card" key={item.id}>
       <div className="library-card-top"><span className="library-file-icon"><FileText size={19}/></span><span className={'library-status '+item.status}>{item.status}</span></div>
       <span className="library-card-meta">{item.category} · {item.jurisdiction}</span><h4>{item.title}</h4><p>{item.description||'No description provided.'}</p>
-      <div className="library-card-bottom"><span>{TYPE_LABELS[item.resource_type]||'Resource'}{item.file_size? ' · '+(item.file_size/1024/1024).toFixed(1)+' MB':''}</span><button onClick={()=>openResource(item)}><Download size={14}/> Open file</button>{item.source_url&&<a href={item.source_url} target="_blank" rel="noreferrer"><ExternalLink size={13}/> Source</a>}</div>
+      <div className="library-card-bottom"><span>{TYPE_LABELS[item.resource_type]||'Resource'}{item.file_size? ' · '+(item.file_size/1024/1024).toFixed(1)+' MB':''}</span><button onClick={()=>openResource(item)}><Download size={14}/> Open file</button>{item.source_url&&<a href={item.source_url} target="_blank" rel="noopener noreferrer"><ExternalLink size={13}/> Source</a>}</div>
       {canManage&&<div className="library-manage-actions">{item.status==='draft'?<button onClick={()=>changeStatus(item,'published')}>Publish</button>:<button onClick={()=>changeStatus(item,'draft')}>Unpublish</button>}<button className="remove" onClick={()=>removeResource(item)}>Remove</button></div>}
     </article>)}</div>}
-    <div className="library-footnote"><ShieldCheck size={15}/><span>Library uploads are restricted to authorised editors and founders. Published resources are available for educational use; Clarion does not provide legal advice.</span></div>
+    <div className="library-footnote"><ShieldCheck size={15}/><span>Library uploads are restricted to authorised Clarion editors and founders. Published resources are available for educational use; Clarion does not provide legal advice.</span></div>
   </section>
 }
