@@ -85,6 +85,7 @@ The live project has recorded migrations through:
 - `20261221175407` — least-privilege defaults, submission integrity, contact rate limiting and Library publication approvals.
 - `20261221181015` — direct client Library writes disabled, server-only uploads, metadata integrity checks and column-level update permissions.
 - `20261221181228` — expire keyed contact rate-limit digests after 30 days.
+- `20261221181325` — index Library approval founders and define private rate-limit RLS access.
 
 Earlier applied migrations cover the initial schema, account bootstrap, forum moderation, Library storage and article/profile hardening. The migration files are versioned in `supabase/migrations/`.
 
