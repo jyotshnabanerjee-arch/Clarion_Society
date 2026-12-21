@@ -13,7 +13,7 @@ Current feature work includes:
 - Responsive React/Vite site and grouped navigation.
 - Supabase Auth and member profile foundations.
 - Member submissions, moderated discussions and Moot Court submission workflows.
-- Founder dashboard with a database-enforced unanimous three-founder publication gate.
+- Founder dashboard with database-enforced unanimous three-founder publication gates for articles and Moot Court exercises.
 - Community hub, opt-in member directory, project proposals, announcements and admin workspace.
 - Clarion Library with private document storage and editor-controlled publication.
 - Practice Lab structure and private contributor portfolio drafts.
@@ -55,6 +55,7 @@ Core tables include:
 | `publication_approvals` | Founder approvals tied to an article version |
 | `forum_posts` | Moderated discussions |
 | `moot_cases` | Founder/editor-managed educational problems |
+| `moot_case_approvals` | Three-founder approvals tied to Moot Court versions |
 | `moot_submissions` | Member arguments and memorials |
 | `contact_messages` | Public enquiries stored for the founder inbox |
 | `learning_progress` | Private Case Drops/portfolio progress |
@@ -76,6 +77,10 @@ The live project has recorded migrations through:
 - `20261221172053` — community creator foreign-key indexes.
 - `20261221172407` — article source validation, jurisdiction and source-review dates.
 - `20261221172603` — server-controlled article versions and publication timestamps.
+- `20261221172736` — draft-first Moot Court policy.
+- `20261221172815` — unanimous three-founder Moot Court gate.
+- `20261221173001` — consolidated Moot Court RLS policies.
+- `20261221173033` — source-review date and jurisdiction validation.
 
 Earlier applied migrations cover the initial schema, account bootstrap, forum moderation, Library storage and article/profile hardening. The migration files are versioned in `supabase/migrations/`.
 
