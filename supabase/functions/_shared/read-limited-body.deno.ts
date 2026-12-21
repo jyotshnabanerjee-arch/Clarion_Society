@@ -16,6 +16,7 @@ Deno.test('reads a body within the limit, including chunked streams', async () =
     body: streamOf([new Uint8Array([1, 2]), new Uint8Array([3, 4])]),
   })
   const body = await readLimitedBody(request, 4)
+  if (!(body instanceof ArrayBuffer)) throw new Error('Expected an ArrayBuffer result')
   if (Array.from(new Uint8Array(body)).join(',') !== '1,2,3,4') throw new Error('Body bytes were not preserved')
 })
 
