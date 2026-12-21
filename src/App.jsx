@@ -117,8 +117,8 @@ function App() {
     if (!user) { setAuthOpen(true); setNotice('Sign in as a member to join the discussion.'); return }
     if (!supabase) return
     setBusy(true)
-    const {error} = await supabase.from('forum_posts').insert({author_id:user.id,title:draftTitle,body:draftBody})
-    setBusy(false); setNotice(error ? error.message : 'Your post is now submitted.')
+    const {error} = await supabase.from('forum_posts').insert({author_id:user.id,title:draftTitle,body:draftBody,status:'hidden'})
+    setBusy(false); setNotice(error ? error.message : 'Your post has been submitted and is awaiting moderator review.')
     if (!error) { setDraftTitle(''); setDraftBody(''); setShowSubmit(false); const {data}=await supabase.from('forum_posts').select('id,title,body,topic,created_at').eq('status','visible').order('created_at',{ascending:false}).limit(30); setForumPosts(data||[]) }
   }
   async function submitMoot(e) {
