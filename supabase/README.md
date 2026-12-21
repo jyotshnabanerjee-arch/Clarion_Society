@@ -46,11 +46,11 @@ Article records in review or published must include at least one validated HTTP/
 - `contact-message` — public contact form endpoint, three submissions per IP digest per hour, origin checks, honeypot and server-side length/email validation. Raw IP addresses are not stored.
 - `library-upload` — requires a valid signed-in editor/founder, checks actual PDF/DOC/DOCX/TXT signatures and uploads only private drafts.
 
-The contact function intentionally has JWT verification disabled because it is a public form; it performs its own validation and uses the server-only service-role key. The Library upload function requires JWT verification and uses the caller's access token so Storage and table RLS remain active. Never place service-role keys in the browser.
+The contact function intentionally has JWT verification disabled because it is a public form; it performs its own validation and uses the server-only service-role key. The Library upload function requires JWT verification, explicitly validates the caller's access token and checks the caller's editor/founder role. It then uses the server-only service-role key to write the file and draft metadata. Direct authenticated INSERT/UPDATE policies for the Library bucket and direct Library metadata INSERT are removed; the browser never receives the service-role key. Never place service-role keys in the frontend.
 
 ## Applied migration history
 
-See `supabase/migrations/` for the versioned SQL files. The latest live versions include `20261221171427`, `20261221171500`, `20261221171506`, `20261221172053`, `20261221172407`, `20261221172603`, `20261221172736`, `20261221172815`, `20261221173001`, `20261221173033` and `20261221175407`.
+See `supabase/migrations/` for the versioned SQL files. The latest live versions include `20261221171427`, `20261221171500`, `20261221171506`, `20261221172053`, `20261221172407`, `20261221172603`, `20261221172736`, `20261221172815`, `20261221173001`, `20261221173033`, `20261221175407` and `20261221181015`.
 
 ## Environment
 
