@@ -4,3 +4,9 @@
 .fd-tabs button{transition:color .2s ease,border-color .2s ease,background .2s ease}
 .fd-actions button,.fd-actions-inline button,.fd-refresh{transition:transform .2s ease,background .2s ease,border-color .2s ease}
 .fd-actions button:hover:not(:disabled),.fd-actions-inline button:hover:not(:disabled),.fd-refresh:hover:not(:disabled){transform:translateY(-1px);border-color:var(--gold)}
+
+.fd-source-links{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:12px 0 16px;padding:11px 13px;background:#f5f2eb;border:1px solid var(--line)}
+.fd-source-links>span{font-size:8px;letter-spacing:1.2px;font-weight:700;color:#9a8150}
+.fd-source-links a{font-size:10px;color:#6f5b35;text-decoration:underline;text-underline-offset:3px}
+.fd-date-field{display:grid;gap:7px;font-size:10px;color:var(--muted)}
+.fd-date-field input{padding:11px 12px;border:1px solid var(--line);background:#fbfaf6;color:var(--ink)}
