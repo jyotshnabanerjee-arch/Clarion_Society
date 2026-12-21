@@ -48,7 +48,9 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 - Test Moot Court draft creation, source verification, three-founder approval and version invalidation.
 - Test Library upload, private draft access, three-founder approval, signed access, unpublish and deletion across different editor accounts.
 - Add antivirus/malware scanning or a documented quarantine process before files become public.
+- Direct client file writes are now blocked; the authenticated server function owns file creation and catalogue insertion.
 - Add orphaned-file reconciliation for database/storage deletion failures.
+- Add automated tests for the file-upload function and three-founder approval transitions.
 - Add orphaned-file reconciliation for database/storage deletion failures.
 
 **Release gate:** file type is validated from bytes, not only browser-supplied MIME metadata; only reviewed files can be published. Antivirus scanning remains an explicit limitation.
