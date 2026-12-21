@@ -136,7 +136,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
     }
   }
 
-  return <section className="founder-dashboard">
+  return <section className="founder-dashboard" data-reveal>
     <div className="fd-heading">
       <div><span className="fd-eyebrow">CLARION / INTERNAL WORKSPACE</span><h1>Founder Dashboard</h1><p>Publication oversight and editorial operations.</p></div>
       <button className="fd-refresh" onClick={loadDashboard} disabled={loading}><RefreshCw size={15}/> Refresh</button>
