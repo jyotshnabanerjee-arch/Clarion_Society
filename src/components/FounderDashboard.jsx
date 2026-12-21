@@ -141,7 +141,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
     }
     setBusyId('new-article')
     const slugBase = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 180) || 'article'
-    const slug = `${slugBase}-${Date.now().toString().slice(-6)}`
+    const slug = editingArticle && title === editingArticle.title ? editingArticle.slug : `${slugBase}-${Date.now().toString().slice(-6)}`
     try {
       const payload = {
         title,
@@ -152,13 +152,13 @@ export default function FounderDashboard({ supabase, user, profile }) {
         jurisdiction: newArticle.jurisdiction.trim(),
         last_checked_at: newArticle.last_checked_at,
         section: newArticle.section,
-        status: 'in_review',
+        status: editingArticle?.status === 'published' ? 'published' : 'in_review',
       }
       const result = editingArticle
         ? await supabase.from('articles').update(payload).eq('id', editingArticle.id)
         : await supabase.from('articles').insert({ ...payload, author_id: user.id })
       if (result.error) throw result.error
-      setMessage(editingArticle ? 'Article updated. Previous approvals no longer apply to the new version.' : 'Article draft created in the approval queue.')
+      setMessage(editingArticle ? 'Article saved. Any content change creates a new version and requires fresh approvals.' : 'Article draft created in the approval queue.')
       setNewArticle({ title: '', summary: '', body: '', sources: '', jurisdiction: '', last_checked_at: '', section: 'journal' })
       setEditingArticle(null)
       setArticleForm(false)
@@ -414,7 +414,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
               {!approved && <small>Publishing unlocks only after all three founders approve version {item.content_version}.</small>}
               <button className="fd-request" type="button" disabled={busyId===item.id} onClick={()=>openMootEditor(item)}>Edit draft</button>
             </div>}
-            {item.status==='published' && <div className="fd-message">Published · {item.published_at ? new Date(item.published_at).toLocaleDateString() : 'date recorded by database'}</div>}
+            {item.status==='published' && <div className="fd-message">Published · {item.published_at ? new Date(item.published_at).toLocaleDateString() : 'date recorded by database'} <button type="button" onClick={() => openMootEditor(item)}>Prepare revised version</button></div>}
           </article>
         })}
         {!mootCases.length && <p className="fd-empty">No Moot Court exercises have been created yet.</p>}
