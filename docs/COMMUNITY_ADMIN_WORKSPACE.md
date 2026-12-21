@@ -3,7 +3,7 @@
 This branch adds a member-facing Community hub and a role-gated administration workspace.
 
 ## Member-facing features
-- Opt-in member cards. Profiles are private by default; only a display name, short introduction and interests are published when a member explicitly chooses public visibility.
+- Opt-in member cards and selected-work portfolios. Profiles are private by default; only a display name, short introduction, interests and up to ten selected work summaries are published when a member explicitly chooses public visibility.
 - Community project proposals. New proposals start as proposed and remain private to their author and founders until approved.
 - Project applications. Members can apply to open projects once, with a short note.
 - Announcements. Founders can publish public or member-only updates.
