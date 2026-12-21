@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.89.0";
+import { validateBytes } from "./validation.ts";
 
 const allowedOrigins = new Set(["https://jyotshnabanerjee-arch.github.io","http://localhost:5173","http://127.0.0.1:5173"]);
 const maxBytes=20*1024*1024;
@@ -9,18 +10,6 @@ function cors(origin:string|null) {
 }
 function respond(body:unknown,status:number,headers:Record<string,string>) {
   return new Response(JSON.stringify(body),{status,headers:{...headers,"Content-Type":"application/json; charset=utf-8"}});
-}
-function startsWith(bytes:Uint8Array,signature:number[]){return signature.every((value,index)=>bytes[index]===value);}
-function validateBytes(bytes:Uint8Array,extension:string){
-  if(extension==="pdf")return new TextDecoder().decode(bytes.slice(0,5))==="%PDF-";
-  if(extension==="doc")return startsWith(bytes,[0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1]);
-  if(extension==="docx"){
-    if(!startsWith(bytes,[0x50,0x4b,0x03,0x04]))return false;
-    const zipDirectory=new TextDecoder("latin1").decode(bytes);
-    return zipDirectory.includes("[Content_Types].xml")&&zipDirectory.includes("word/document.xml");
-  }
-  if(extension==="txt"){try{const decoded=new TextDecoder("utf-8",{fatal:true}).decode(bytes);return !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(decoded);}catch{return false;}}
-  return false;
 }
 Deno.serve(async request=>{
   const origin=request.headers.get("origin"),headers=cors(origin);
