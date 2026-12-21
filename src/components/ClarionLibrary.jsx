@@ -10,7 +10,7 @@ const RESOURCE_SELECT = 'id,title,description,category,resource_type,jurisdictio
 function applyLibraryFilters(request, query, category, kind) {
   if (category !== 'all') request = request.eq('category', category)
   if (kind !== 'all') request = request.eq('resource_type', kind)
-  const term = query.trim().replace(/[^\\p{L}\\p{N}\\s_-]/gu, ' ').replace(/\\s+/g, ' ').trim()
+  const term = query.trim().replace(/[^\p{L}\p{N}\s_-]/gu, ' ').replace(/\s+/g, ' ').trim()
   if (term) request = request.or(['title','description','category','jurisdiction'].map(field => field+'.ilike.%'+term+'%').join(','))
   return request
 }
