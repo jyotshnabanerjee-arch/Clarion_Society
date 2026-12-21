@@ -30,11 +30,14 @@ Deno.serve(async request=>{
   const authorization=request.headers.get("Authorization"),url=Deno.env.get("SUPABASE_URL"),anonKey=Deno.env.get("SUPABASE_ANON_KEY")||Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
   if(!authorization?.startsWith("Bearer ")||!url||!anonKey)return respond({error:"Sign in with an authorised editor or founder account."},401,headers);
   try{
-    const client=createClient(url,anonKey,{global:{headers:{Authorization:authorization}},auth:{persistSession:false,autoRefreshToken:false}});
+    const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if(!serviceKey)return respond({error:"The secure upload service is not configured."},503,headers);
+    const authClient=createClient(url,anonKey,{auth:{persistSession:false,autoRefreshToken:false}});
     const accessToken=authorization.slice(7);
-    const {data:userData,error:userError}=await client.auth.getUser(accessToken);
+    const {data:userData,error:userError}=await authClient.auth.getUser(accessToken);
     if(userError||!userData.user)return respond({error:"Your session could not be verified. Sign in again."},401,headers);
-    const {data:profile,error:profileError}=await client.from("profiles").select("role").eq("id",userData.user.id).single();
+    const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
+    const {data:profile,error:profileError}=await admin.from("profiles").select("role").eq("id",userData.user.id).single();
     if(profileError||!["editor","founder"].includes(profile?.role))return respond({error:"Only authorised editors and founders can upload Library resources."},403,headers);
     const form=await request.formData(),file=form.get("file");
     if(!(file instanceof File))return respond({error:"Choose a document file first."},400,headers);
@@ -53,13 +56,13 @@ Deno.serve(async request=>{
     if(sourceUrl){if(sourceUrl.length>2048)return respond({error:'The source URL is too long.'},400,headers);try{const parsed=new URL(sourceUrl);if(!["http:","https:"].includes(parsed.protocol))throw new Error("Invalid protocol");}catch{return respond({error:"The source URL must be a valid HTTP or HTTPS address."},400,headers);}}
     const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").replace(/^-+|-+$/g,"").slice(-100)||"resource";
     const storagePath=userData.user.id+"/"+crypto.randomUUID()+"-"+safeName;
-    const {error:uploadError}=await client.storage.from("clarion-library").upload(storagePath,file,{contentType:mimeType,upsert:false});
+    const {error:uploadError}=await admin.storage.from("clarion-library").upload(storagePath,file,{contentType:mimeType,upsert:false});
     if(uploadError)return respond({error:"The document could not be uploaded. Please try again."},400,headers);
-    const {data:resource,error:insertError}=await client.from("library_resources").insert({
+    const {data:resource,error:insertError}=await admin.from("library_resources").insert({
       title,description,category,resource_type:resourceType,jurisdiction,source_url:sourceUrl||null,
       file_name:file.name,mime_type:mimeType,file_size:file.size,storage_path:storagePath,status:"draft",created_by:userData.user.id,
     }).select("id,title,status,content_version").single();
-    if(insertError){await client.storage.from("clarion-library").remove([storagePath]);return respond({error:"The document uploaded but its catalogue record could not be saved. Please try again."},400,headers);}
+    if(insertError){await admin.storage.from("clarion-library").remove([storagePath]);return respond({error:"The document uploaded but its catalogue record could not be saved. Please try again."},400,headers);}
     return respond({ok:true,resource},201,headers);
   }catch{return respond({error:"The upload could not be processed. Please check the file and try again."},400,headers);}
 });
