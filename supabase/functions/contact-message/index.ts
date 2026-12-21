@@ -9,9 +9,10 @@ function cors(origin: string | null) {
 function respond(body: unknown,status:number,headers:Record<string,string>) {
   return new Response(JSON.stringify(body),{status,headers:{...headers,"Content-Type":"application/json; charset=utf-8"}});
 }
-async function digest(value:string) {
-  const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(hash)).map(byte=>byte.toString(16).padStart(2,"0")).join("");
+async function digest(value:string,secret:string) {
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const signature=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(signature)).map(byte=>byte.toString(16).padStart(2,"0")).join("");
 }
 Deno.serve(async request=>{
   const origin=request.headers.get("origin"), headers=cors(origin);
@@ -34,7 +35,7 @@ Deno.serve(async request=>{
     if(!url||!serviceKey)return respond({error:"The contact service is not configured."},503,headers);
     const ip=request.headers.get("cf-connecting-ip")||request.headers.get("x-real-ip")||request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||"unknown";
     const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
-    const {data:allowed,error:limitError}=await admin.rpc("consume_contact_rate_limit",{p_ip_hash:await digest(ip)});
+    const {data:allowed,error:limitError}=await admin.rpc("consume_contact_rate_limit",{p_ip_hash:await digest(ip,serviceKey)});
     if(limitError)return respond({error:"The contact service is temporarily unavailable."},503,headers);
     if(allowed!==true)return respond({error:"Too many messages have been sent from this connection. Please try again later."},429,headers);
     const {error:insertError}=await admin.from("contact_messages").insert({name,email,subject,message});
