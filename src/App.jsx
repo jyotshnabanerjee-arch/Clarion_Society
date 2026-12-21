@@ -6,19 +6,21 @@ import PracticeLab from './components/PracticeLab'
 import OfflineHub from './components/OfflineHub'
 import CommunityHub from './components/CommunityHub'
 import AdminConsole from './components/AdminConsole'
+import ClarionLibrary from './components/ClarionLibrary'
 
 const nav = [
   ['Home','home'],['The Clarion Journal','journal'],['Case Files','case-files'],['World Affairs','world-affairs'],
   ['Moot Court','moot-court'],['The Practice Lab','practice-lab'],['Discussion Forum','forum'],['Case Drops','case-drops'],['Contributor Portfolios','portfolios'],['The Juris Guide','juris-guide'],['Know Your Rights','rights'],['About Us','about']
 ]
 const navGroups = [
-  { label: 'Explore', items: [['The Clarion Journal','journal'],['Case Files','case-files'],['World Affairs','world-affairs'],['Know Your Rights','rights']] },
+  { label: 'Explore', items: [['The Clarion Journal','journal'],['The Clarion Library','library'],['Case Files','case-files'],['World Affairs','world-affairs'],['Know Your Rights','rights']] },
   { label: 'Learn', items: [['Moot Court','moot-court'],['The Practice Lab','practice-lab'],['Case Drops','case-drops'],['The Juris Guide','juris-guide']] },
   { label: 'Community', items: [['Discussion Forum','forum'],['Community Projects','community'],['Contributor Portfolios','portfolios'],['My Profile','member-profile']] },
   { label: 'About', items: [['About Us','about']] }
 ]
 const sections = [
   {title:'The Clarion Journal',tag:'RESEARCH & PERSPECTIVE',desc:'Thoughtful writing on law, justice, policy and the institutions that shape our world.',icon:BookOpen,page:'journal'},
+  {title:'The Clarion Library',tag:'RESEARCH & RESOURCES',desc:'A searchable collection of legal documents and research materials uploaded by Clarion editors.',icon:BookOpen,page:'library'},
   {title:'Case Files',tag:'CASES, MADE CLEAR',desc:'Understand landmark judgments, legal principles and the reasoning behind decisions.',icon:Scale,page:'case-files'},
   {title:'World Affairs',tag:'THE WORLD, IN CONTEXT',desc:'Current affairs explained with context, reliable sources and room for critical thought.',icon:Globe2,page:'world-affairs'},
   {title:'Moot Court',tag:'LEARN BY ADVOCATING',desc:'Explore fictional legal problems, prepare both sides and practise structured argument.',icon:Gavel,page:'moot-court'},
@@ -35,6 +37,7 @@ const demoArticles = [
 ]
 const pageCopy = {
   journal:['The Clarion Journal','Ideas deserve careful research, clear writing and responsible publication.'],
+  library:['The Clarion Library','A searchable research collection, organised and maintained by authorised Clarion editors.'],
   'case-files':['Case Files','Go beyond the headline. Explore facts, legal questions, reasoning and the wider significance of cases.'],
   'world-affairs':['World Affairs','A developing knowledge desk for current affairs, governance, diplomacy, policy, science, environment and society.'],
   'moot-court':['Moot Court','A learning space for simulated legal problems, structured arguments and constructive feedback.'],
@@ -172,7 +175,7 @@ function App() {
     </header>
     {mobileOpen && <div className="mobile-nav">{navGroups.map(group=><details key={group.label} open={group.items.some(([,id])=>id===page)}><summary>{group.label}<ChevronRight size={14}/></summary>{group.items.map(([label,id])=><button key={id} onClick={e=>{go(id);e.currentTarget.closest('details')?.removeAttribute('open')}}>{label}<ChevronRight size={14}/></button>)}</details>)}</div>}
     <main>
-      {page==='founder-dashboard' ? <FounderDashboard supabase={supabase} user={user} profile={profile}/> : page==='admin-console' ? <section className="page-wrap"><div className="page-hero"><div className="eyebrow"><span/> CLARION / ADMINISTRATION</div><h1>Administration</h1><p>A focused workspace for authorised Clarion administrators.</p></div><AdminConsole supabase={supabase} user={user} profile={profile} onNotice={setNotice}/></section> : page==='community' ? <section className="page-wrap"><div className="page-hero"><div className="eyebrow"><span/> CLARION / COMMUNITY</div><h1>Community</h1><p>Projects, announcements and ways to contribute.</p></div><CommunityHub supabase={supabase} user={user} profile={profile} onNotice={setNotice} onSignIn={()=>{setAuthMode('signin');setAuthOpen(true)}}/></section> : page==='member-profile' ? <section className="page-wrap"><div className="page-hero"><div className="eyebrow"><span/> CLARION / MEMBER SPACE</div><h1>My profile</h1><p>Manage your member card and visibility.</p></div><CommunityHub mode="profile" supabase={supabase} user={user} profile={profile} onNotice={setNotice} onSignIn={()=>{setAuthMode('signin');setAuthOpen(true)}}/></section> : page==='home' ? <>
+      {page==='founder-dashboard' ? <FounderDashboard supabase={supabase} user={user} profile={profile}/> : page==='admin-console' ? <section className="page-wrap"><div className="page-hero"><div className="eyebrow"><span/> CLARION / ADMINISTRATION</div><h1>Administration</h1><p>A focused workspace for authorised Clarion administrators.</p></div><AdminConsole supabase={supabase} user={user} profile={profile} onNotice={setNotice}/></section> : page==='community' ? <section className="page-wrap"><div className="page-hero"><div className="eyebrow"><span/> CLARION / COMMUNITY</div><h1>Community</h1><p>Projects, announcements and ways to contribute.</p></div><CommunityHub supabase={supabase} user={user} profile={profile} onNotice={setNotice} onSignIn={()=>{setAuthMode('signin');setAuthOpen(true)}}/></section> : page==='member-profile' ? <section className="page-wrap"><div className="page-hero"><div className="eyebrow"><span/> CLARION / MEMBER SPACE</div><h1>My profile</h1><p>Manage your member card and visibility.</p></div><CommunityHub mode="profile" supabase={supabase} user={user} profile={profile} onNotice={setNotice} onSignIn={()=>{setAuthMode('signin');setAuthOpen(true)}}/></section> : page==='library' ? <section className="page-wrap"><div className="page-hero"><div className="eyebrow"><span/> CLARION / RESEARCH LIBRARY</div><h1>The Clarion Library</h1><p>Browse, search and access research resources uploaded directly by authorised Clarion editors.</p></div><ClarionLibrary supabase={supabase} user={user} profile={profile} onNotice={setNotice} onSignIn={()=>{setAuthMode('signin');setAuthOpen(true)}}/></section> : page==='home' ? <>
         <section className="hero">
           <div className="hero-copy"><div className="eyebrow"><span/> A STUDENT-LED INITIATIVE</div><h1>Law begins with<br/><em>understanding.</em></h1><p className="hero-lead">A space to question, research and engage with the ideas that shape law, justice and society.</p><div className="hero-buttons"><button className="primary-btn" onClick={()=>go('about')}>Discover Clarion <ArrowRight size={17}/></button><button className="text-btn" onClick={()=>go('journal')}>Explore our journal <ChevronRight size={16}/></button></div><div className="hero-note"><ShieldCheck size={17}/> Independent learning. Responsible dialogue. Shared curiosity.</div></div>
           <div className="hero-art"><div className="art-ring ring-one"/><div className="art-ring ring-two"/><div className="art-center"><Scale size={72} strokeWidth={1}/><span>CLARION</span><small>CLARITY · INTEGRITY · JUSTICE</small></div><div className="art-caption">THE PURSUIT OF<br/>A CLEARER PERSPECTIVE</div><div className="art-number">01 <span>/ 06</span></div></div>
