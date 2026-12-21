@@ -22,6 +22,10 @@ export default function OfflineHub({ page, onNotice = noop, supabase = null, use
 
   useEffect(() => {
     let active = true
+    if (page !== 'portfolios') {
+      setLoadedKey(storageKey)
+      return () => { active = false }
+    }
     setLoadedKey('')
     const local = readLocal(storageKey, blankProfile)
     setProfile({ ...blankProfile, ...local, projects: Array.isArray(local?.projects) ? local.projects : [] })
@@ -50,14 +54,14 @@ export default function OfflineHub({ page, onNotice = noop, supabase = null, use
     }
     load()
     return () => { active = false }
-  }, [supabase, user?.id, storageKey, onNotice])
+  }, [page, supabase, user?.id, storageKey, onNotice])
 
   useEffect(() => {
-    if (loadedKey !== storageKey) return
+    if (page !== 'portfolios' || loadedKey !== storageKey) return
     try { localStorage.setItem(storageKey, JSON.stringify(profile)) } catch {
       onNotice('This browser could not save the local portfolio draft.')
     }
-  }, [profile, loadedKey, storageKey, onNotice])
+  }, [page, profile, loadedKey, storageKey, onNotice])
 
   async function syncPortfolio(nextProfile) {
     if (!supabase || !user?.id) {
