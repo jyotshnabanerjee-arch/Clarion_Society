@@ -38,6 +38,8 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check Supabase Edge Functions
-        run: deno check supabase/functions/contact-message/index.ts supabase/functions/library-upload/index.ts supabase/functions/library-upload/validation.deno.ts
+        run: deno check supabase/functions/contact-message/index.ts supabase/functions/library-upload/index.ts supabase/functions/library-upload/validation.deno.ts supabase/functions/_shared/read-limited-body.deno.ts
+      - name: Test request body limits
+        run: deno test supabase/functions/_shared/read-limited-body.deno.ts
       - name: Test Library file validation
         run: deno test supabase/functions/library-upload/validation.deno.ts
