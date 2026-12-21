@@ -1,0 +1,44 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const allowedOrigins = new Set(["https://jyotshnabanerjee-arch.github.io","http://localhost:5173","http://127.0.0.1:5173"]);
+function cors(origin: string | null) {
+  const headers: Record<string,string> = {"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
+  if (origin && allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+}
+function respond(body: unknown,status:number,headers:Record<string,string>) {
+  return new Response(JSON.stringify(body),{status,headers:{...headers,"Content-Type":"application/json; charset=utf-8"}});
+}
+async function digest(value:string) {
+  const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(hash)).map(byte=>byte.toString(16).padStart(2,"0")).join("");
+}
+Deno.serve(async request=>{
+  const origin=request.headers.get("origin"), headers=cors(origin);
+  if(origin&&!allowedOrigins.has(origin))return respond({error:"This website origin is not allowed."},403,headers);
+  if(request.method==="OPTIONS")return new Response("ok",{headers});
+  if(request.method!=="POST")return respond({error:"Method not allowed."},405,headers);
+  const length=Number(request.headers.get("content-length")||0);
+  if(length>12000)return respond({error:"The message is too large."},413,headers);
+  try{
+    const payload=await request.json();
+    const name=typeof payload?.name==="string"?payload.name.trim():"";
+    const email=typeof payload?.email==="string"?payload.email.trim().toLowerCase():"";
+    const subject=typeof payload?.subject==="string"?payload.subject.trim():"";
+    const message=typeof payload?.message==="string"?payload.message.trim():"";
+    const website=typeof payload?.website==="string"?payload.website.trim():"";
+    if(website)return respond({ok:true},200,headers);
+    if(name.length<1||name.length>100||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||subject.length<3||subject.length>140||message.length<10||message.length>3000)
+      return respond({error:"Please check the name, email, subject and message lengths."},400,headers);
+    const url=Deno.env.get("SUPABASE_URL"), serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if(!url||!serviceKey)return respond({error:"The contact service is not configured."},503,headers);
+    const ip=request.headers.get("cf-connecting-ip")||request.headers.get("x-real-ip")||request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||"unknown";
+    const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
+    const {data:allowed,error:limitError}=await admin.rpc("consume_contact_rate_limit",{p_ip_hash:await digest(ip)});
+    if(limitError)return respond({error:"The contact service is temporarily unavailable."},503,headers);
+    if(allowed!==true)return respond({error:"Too many messages have been sent from this connection. Please try again later."},429,headers);
+    const {error:insertError}=await admin.from("contact_messages").insert({name,email,subject,message});
+    if(insertError)return respond({error:"Your message could not be saved. Please try again later."},503,headers);
+    return respond({ok:true},200,headers);
+  }catch{return respond({error:"The message could not be processed. Please check the form and try again."},400,headers);}
+});
