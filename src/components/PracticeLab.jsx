@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowUpRight, FileSearch, Scale, Users, ShieldCheck, ClipboardList } from 'lucide-react'
+import { ArrowUpRight, BookOpen, FileSearch, Scale, Users, ShieldCheck, ClipboardList } from 'lucide-react'
 import './PracticeLab.css'
 import SimulationSuite from './SimulationSuite'
 
