@@ -7,7 +7,7 @@ Clarion is being built as a carefully governed educational platform for legal re
 
 ## Current project status
 
-The active website implementation is being developed on stacked feature branches and pull requests. **No code has been merged to `main`, and the public website has not been deployed.** The repository's default branch is still the release placeholder.
+The complete Clarion Foundation 1.0 codebase has been integrated into `main`. This visual refresh is being developed separately on a feature branch. Repository integration does not imply public deployment.
 
 Current feature work includes:
 - Responsive React/Vite site and grouped navigation.
@@ -39,6 +39,7 @@ Never place a Supabase service-role or secret key in a Vite environment variable
 - Supabase Auth, PostgreSQL, Row Level Security and Storage
 - Lucide icons
 - CSS motion system with `prefers-reduced-motion` support
+- Five-colour illustrated visual identity and homepage motion experience
 
 ## Supabase project
 
