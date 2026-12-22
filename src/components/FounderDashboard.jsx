@@ -46,7 +46,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
     const generation = ++requestGeneration.current
     if (!supabase || !user) {
       setArticles([]); setArticleRevisions([]); setSubmissions([]); setApprovals([]); setMootCases([])
-      setMootApprovals([]); setLibraryResources([]); setLibraryApprovals([])
+      setMootApprovals([]); setLibraryResources([]); setLibraryApprovals([]); setLibraryFileOpened({}); setLibraryFileReview({})
       setLoading(false)
       return
     }
@@ -84,6 +84,11 @@ export default function FounderDashboard({ supabase, user, profile }) {
     loadDashboard()
     return () => { requestGeneration.current += 1 }
   }, [loadDashboard])
+
+  useEffect(() => {
+    setLibraryFileOpened({})
+    setLibraryFileReview({})
+  }, [user?.id, profile?.role])
 
   if (!user || profile?.role !== 'founder') {
     return <section className="founder-dashboard" data-reveal><div className="fd-denied"><ShieldCheck size={30}/><h2>Founder access required</h2><p>This workspace is reserved for the three Clarion founders.</p></div></section>
