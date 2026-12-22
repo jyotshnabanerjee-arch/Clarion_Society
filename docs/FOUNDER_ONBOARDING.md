@@ -37,7 +37,7 @@ BEGIN
   FROM auth.users u
   JOIN public.profiles p ON p.id = u.id
   WHERE lower(u.email) = ANY (
-    SELECT lower(email) FROM unnest(founder_emails) AS email
+    SELECT lower(email_value) FROM unnest(founder_emails) AS email_list(email_value)
   );
 
   IF matched_profiles <> 3 THEN
