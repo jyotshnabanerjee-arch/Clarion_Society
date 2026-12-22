@@ -16,7 +16,7 @@ Current feature work includes:
 - Founder dashboard with article editing and database-enforced unanimous three-founder publication gates for articles, Moot Court exercises and Library resources.
 - Community hub, opt-in member directory, project proposals, announcements and admin workspace.
 - Clarion Library with private document storage, server-side file-format checks and three-founder publication approval.
-- Practice Lab structure and private contributor portfolio drafts.
+- Practice Lab structure with founder-reviewed resource publishing, Case Drops authoring through the article composer and private contributor portfolio drafts.
 - Accessible page transitions, scroll reveals and reduced-motion fallbacks.
 
 Content areas intentionally remain empty until the founders upload or approve material. No sample judgments, case files, Moot Court problems, Case Drops or learning briefs are seeded in the current release path.
@@ -92,9 +92,18 @@ Earlier applied migrations cover the initial schema, account bootstrap, forum mo
 
 The three-founder gate requires exactly three founder profiles and approval from all three for the exact current article version. **No Auth users are registered yet**, so the founders must create accounts and receive trusted founder roles before publication can be enabled. Never assign roles from signup metadata or a client-side control.
 
-The Library bucket is private. Uploads pass through an authenticated Edge Function that verifies the caller and editor/founder role, checks the actual PDF, DOC, DOCX or TXT file signature and enforces a 20 MB limit. Direct browser uploads and file updates are blocked; the server-only function writes the private file and draft metadata. Files remain private until all three founders approve the current version. There is no antivirus/malware scanner yet; do not describe this as malware-free or upload files from untrusted sources.
+The Library bucket is private. Uploads pass through an authenticated Edge Function that verifies the caller and editor/founder role, checks the actual PDF, DOC, DOCX or TXT file signature, enforces a 20 MB file limit and applies a streaming request-body limit. Direct browser uploads and file updates are blocked; the server-only function writes the private file and draft metadata. The release candidate requires each of the three founders to open and manually review the exact current file version before recording approval. This is a quarantine and editorial-review process, not antivirus scanning; do not describe files as malware-free or upload files from untrusted sources. See [docs/LIBRARY_FILE_SAFETY.md](docs/LIBRARY_FILE_SAFETY.md).
 
-The contact form uses a server-side Edge Function, a three-messages-per-hour IP rate limit and a keyed HMAC digest that expires after 30 days; raw IP addresses are not stored in the rate-limit table. Direct browser inserts into the contact table are blocked. Messages are available only to founders. Production email delivery is not configured.
+The contact form uses a server-side Edge Function, a three-messages-per-hour IP rate limit, a keyed HMAC digest that expires after 30 days and a streaming request-body limit; raw IP addresses are not stored in the rate-limit table. Direct browser inserts into the contact table are blocked. Messages are available only to founders. The deployed contact-message and library-upload functions include the current request-body protections. Production email delivery is not configured.
+
+## Preview setup
+
+Before the GitHub Pages workflow can deploy:
+1. In repository Settings → Pages, set the source to **GitHub Actions**.
+2. Add the repository Actions variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+3. Add the Pages URL and local development URL to the Supabase Auth redirect allow-list.
+
+The publishable key is designed for browser use; never add a service-role or secret key to repository variables or a Vite build.
 
 ## Branch workflow
 
@@ -102,7 +111,7 @@ The contact form uses a server-side Edge Function, a three-messages-per-hour IP 
 - `develop`: intended integration branch.
 - `feature/*`: focused implementation branches.
 
-The current feature set is stacked across pull requests. Review and test the full dependency chain before merging. Do not merge directly to `main` or deploy until the preview, Auth onboarding, role access and upload security have been reviewed.
+The current feature set was developed across stacked pull requests. The branch audit found two race-condition fixes that had been merged only into intermediate branches; they have been carried into the release candidate rather than merging stale branches. The release candidate also adds password recovery, modal focus handling, Case Drops and Practice Lab publishing, article revision history, source-review reminders and the Library manual-review gate. Do not merge to `main` or deploy until CI, the database migrations, Pages configuration, Auth redirects and role-based browser checks are complete.
 
 ## Priority roadmap
 
