@@ -16,3 +16,11 @@
 .fd-moot-preview p{white-space:pre-wrap;font-size:12px;line-height:1.8;color:var(--muted)}
 
 .fd-library-meta{font-size:10px;color:var(--muted);line-height:1.7}.fd-library-file{display:inline-flex;align-items:center;gap:8px;font-size:10px;color:#839958}.fd-library-note{font-size:9px;color:var(--muted)}
+
+.fd-file-review{display:grid;gap:7px;margin:12px 0;padding:13px 15px;border:1px solid var(--line);background:rgba(247,244,213,.55)}
+.fd-file-review label{display:flex;align-items:flex-start;gap:10px;font-size:11px;line-height:1.65;color:var(--ink);cursor:pointer}
+.fd-file-review input{flex:0 0 auto;margin-top:3px;accent-color:#839958}
+.fd-file-review strong{display:block;margin-bottom:2px;color:var(--navy);font-size:10px;letter-spacing:.4px}
+.fd-file-review small{padding-left:24px;color:var(--muted);font-size:9px;line-height:1.5}
+.fd-file-review input:focus-visible{outline:2px solid #105666;outline-offset:3px}
+@media(max-width:640px){.fd-file-review{padding:11px}.fd-file-review label{font-size:10px}}
