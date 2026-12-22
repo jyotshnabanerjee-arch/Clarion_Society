@@ -4,13 +4,13 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 ## Priority 0 — Establish a reliable release baseline
 
-**Status: release candidate under final review**
+**Status: public review deployment live; account onboarding and browser acceptance tests remain**
 
-- The stable application foundation is already present in `main`; the illustrated homepage and final hardening changes remain in a separate release-candidate branch until reviewed.
+- The illustrated homepage and launch-hardening release has been merged to `main`; `develop` is synchronised with the same application tree.
 - Several older stacked branches contain duplicate or incomplete histories; integrate only verified missing changes, not entire stale branches.
 - Run unit tests, lint, production build and browser-level checks at desktop and mobile widths.
 - Use `npm ci` and the committed lockfile for deterministic installs.
-- GitHub Pages requires a one-time repository setting: Settings → Pages → Source → GitHub Actions.
+- GitHub Pages is enabled; the `main` branch deployment has succeeded and is live at `https://jyotshnabanerjee-arch.github.io/Clarion_Society/`.
 - Add the final Pages URL and local development URL to the Supabase Auth redirect allow-list.
 
 **Release gate:** a clean build, navigation check, responsive review, no exposed secrets and no unresolved high-severity database issues.
@@ -43,15 +43,14 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 ## Priority 3 — Editorial publishing and Library
 
-**Status: publication gate, server-side format validation and request-body limits implemented; manual file-review gate is in the release candidate; antivirus scanning remains unavailable**
+**Status: publication gates, server-side format validation, request-body limits and manual file-review gate implemented and applied; antivirus scanning remains unavailable**
 
 - Test article submission, required source links, jurisdiction/source-check metadata, immutable version increments and the three-founder gate.
 - Test Moot Court draft creation, source verification, three-founder approval and version invalidation.
 - Test Library upload, private draft access, three-founder approval, signed access, unpublish and deletion across different editor accounts.
-- The Library bucket is private and uploads start as drafts. The release candidate adds a per-founder manual review attestation for the exact file version before approval; this is a quarantine process, not antivirus scanning.
+- The Library bucket is private and uploads start as drafts. Each founder must open and attest to manual review of the exact current file version before approval; this is a quarantine process, not antivirus scanning.
 - Direct client file writes are blocked; the authenticated server function owns file creation and catalogue insertion.
 - Contact and Library Edge Functions now enforce streaming request-size limits.
-- Add orphaned-file reconciliation for database/storage deletion failures.
 - Add automated tests for the file-upload function and three-founder approval transitions.
 - Add orphaned-file reconciliation for database/storage deletion failures.
 
@@ -63,8 +62,8 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 - Keep Journal, Case Files, World Affairs, Juris Guide, Know Your Rights, Case Drops and Moot Court empty until content is prepared.
 - Existing article and Moot Court composers capture source metadata, jurisdiction and source-check dates; the Library has a direct upload workflow.
-- Case Drops and Practice Lab resources now use the same source-aware article composer and three-founder publication gate; the database section constraint migration must be applied before release.
-- The release candidate adds private article revision snapshots with restore-as-new-version controls and a 90-day source-review reminder for published articles and Moot Court exercises. Equivalent snapshots for Moot Court and Library files remain a future improvement; the three new migrations are applied and their local filenames match the remote migration history.
+- Case Drops and Practice Lab resources use the same source-aware article composer and three-founder publication gate; the database section-constraint migration is applied.
+- The release adds private article revision snapshots with restore-as-new-version controls and a 90-day source-review reminder for published articles and Moot Court exercises. Equivalent snapshots for Moot Court and Library files remain a future improvement; the three new migrations are applied and their local filenames match the remote migration history.
 - AI-assisted drafting is deferred until a safe, no-cost and private implementation is available; it must never publish automatically.
 - Require human source verification and the founder publication gate for public articles.
 
@@ -88,7 +87,7 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 - Tune page transitions and scroll reveals for a calm, editorial pace.
 - Keep hover motion subtle and consistent across cards, menus and controls.
-- The release candidate adds reduced-motion handling, focus management for the member and article dialogs, and keyboard-accessible navigation state.
+- The release adds reduced-motion handling, focus management for the member and article dialogs, and keyboard-accessible navigation state.
 - Test keyboard focus, reduced motion, touch interactions and low-powered devices.
 - Check layout shifts and avoid animating large blocks in ways that distract from reading.
 - Ensure every animation has a reduced-motion fallback.
@@ -98,6 +97,7 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 ## Explicitly deferred
 
 - A companion mobile app.
+- A full structured authoring and execution engine for interactive Practice Lab simulations; the current Practice Lab publishes reviewed written resources while interactive modules remain content-driven placeholders.
 - Paid hosting, custom domain or paid third-party services.
 - Automated email delivery before sender-domain verification.
 - Public contributor verification or professional credential claims.
@@ -105,9 +105,9 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 ## Current live project facts
 
-- Supabase has the initial schema, Library, learning progress, community workspace, three-founder article and Moot Court gates, creator foreign-key indexes, article source-review validation and server-controlled versions applied.
+- Supabase has 25 recorded migrations, including the Library manual-review gate, Case Drops/Practice Lab publishing sections and private article revision history. All exposed application tables retain RLS.
 - Browser-facing database roles have had dangerous broad table privileges removed.
 - The connected Auth project currently has no registered users, so role-based runtime testing is pending.
-- `main` contains the stable website foundation; the animation and final hardening candidate has not yet been merged.
-- GitHub Pages is not yet enabled and no public deployment has been made.
-- The Supabase Auth redirect allow-list still requires configuration.
+- The reviewed visual identity and launch-hardening release is merged into `main`; `develop` has been synchronised to the same application tree.
+- GitHub Pages deployment from `main` succeeded. The public review site is live; production readiness still depends on Auth onboarding and end-to-end checks.
+- The Supabase Auth redirect allow-list still requires configuration. Main branch protection is not enabled and should be configured by the repository owner.

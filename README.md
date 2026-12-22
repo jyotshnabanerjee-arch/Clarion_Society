@@ -7,7 +7,7 @@ Clarion is being built as a carefully governed educational platform for legal re
 
 ## Current project status
 
-The complete Clarion Foundation 1.0 codebase has been integrated into `main`. This visual refresh is being developed separately on a feature branch. Repository integration does not imply public deployment.
+The complete Clarion Foundation 1.0 and the reviewed visual-identity/launch-hardening release are integrated into `main`. The public GitHub Pages review site is live at [Clarion Legal Society](https://jyotshnabanerjee-arch.github.io/Clarion_Society/). `develop` is synchronised with `main`. The site is a public review build; content and founder accounts have not been seeded.
 
 Current feature work includes:
 - Responsive React/Vite site and grouped navigation.
@@ -24,7 +24,7 @@ Content areas intentionally remain empty until the founders upload or approve ma
 ## Build and run locally
 
 1. Install Node.js 22 or a current supported LTS release.
-2. Clone the repository and check out the active feature branch.
+2. Clone the repository and use `main` as the stable baseline; create feature branches and submit pull requests for changes.
 3. Install dependencies: `npm install`.
 4. Copy `.env.example` to `.env.local`.
 5. Add the Supabase project URL and publishable key to `.env.local`.
@@ -87,23 +87,23 @@ The live project has recorded migrations through:
 - `20261221181015` — direct client Library writes disabled, server-only uploads, metadata integrity checks and column-level update permissions.
 - `20261221181228` — expire keyed contact rate-limit digests after 30 days.
 - `20261221181325` — index Library approval founders and define private rate-limit RLS access.
+- `20261222181025` — per-founder manual review attestation for private Library files.
+- `20261222181030` — Case Drops and Practice Lab article publishing sections.
+- `20261222181035` — private article revision history.
 
 Earlier applied migrations cover the initial schema, account bootstrap, forum moderation, Library storage and article/profile hardening. The migration files are versioned in `supabase/migrations/`.
 
-The three-founder gate requires exactly three founder profiles and approval from all three for the exact current article version. **No Auth users are registered yet**, so the founders must create accounts and receive trusted founder roles before publication can be enabled. Never assign roles from signup metadata or a client-side control.
+The publication gates require exactly three founder profiles and approval from all three for the exact current version of each article, Moot Court exercise and Library resource. **No Auth users are registered yet**, so the founders must create accounts and receive trusted founder roles before publication can be enabled. Never assign roles from signup metadata or a client-side control.
 
-The Library bucket is private. Uploads pass through an authenticated Edge Function that verifies the caller and editor/founder role, checks the actual PDF, DOC, DOCX or TXT file signature, enforces a 20 MB file limit and applies a streaming request-body limit. Direct browser uploads and file updates are blocked; the server-only function writes the private file and draft metadata. The release candidate requires each of the three founders to open and manually review the exact current file version before recording approval. This is a quarantine and editorial-review process, not antivirus scanning; do not describe files as malware-free or upload files from untrusted sources. See [docs/LIBRARY_FILE_SAFETY.md](docs/LIBRARY_FILE_SAFETY.md). Founder setup steps are documented in [docs/FOUNDER_ONBOARDING.md](docs/FOUNDER_ONBOARDING.md).
+The Library bucket is private. Uploads pass through an authenticated Edge Function that verifies the caller and editor/founder role, checks the actual PDF, DOC, DOCX or TXT file signature, enforces a 20 MB file limit and applies a streaming request-body limit. Direct browser uploads and file updates are blocked; the server-only function writes the private file and draft metadata. The live Library gate requires each of the three founders to open and manually review the exact current file version before recording approval. This is a quarantine and editorial-review process, not antivirus scanning; do not describe files as malware-free or upload files from untrusted sources. See [docs/LIBRARY_FILE_SAFETY.md](docs/LIBRARY_FILE_SAFETY.md). Founder setup steps are documented in [docs/FOUNDER_ONBOARDING.md](docs/FOUNDER_ONBOARDING.md).
 
 The contact form uses a server-side Edge Function, a three-messages-per-hour IP rate limit, a keyed HMAC digest that expires after 30 days and a streaming request-body limit; raw IP addresses are not stored in the rate-limit table. Direct browser inserts into the contact table are blocked. Messages are available only to founders. The deployed contact-message and library-upload functions include the current request-body protections. Production email delivery is not configured.
 
-## Preview setup
+## Live review deployment
 
-Before the GitHub Pages workflow can deploy:
-1. In repository Settings → Pages, set the source to **GitHub Actions**.
-2. Add the repository Actions variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
-3. Add the Pages URL and local development URL to the Supabase Auth redirect allow-list.
+GitHub Pages is enabled and the `main` branch deploys automatically to [the live review site](https://jyotshnabanerjee-arch.github.io/Clarion_Society/). The workflow includes the public Supabase URL and publishable key; no private key or repository secret is used.
 
-The publishable key is designed for browser use and is already included in the public preview workflow; never add a service-role or secret key to repository variables or a Vite build.
+The remaining Auth setup is in Supabase → Authentication → URL Configuration: set the Site URL to `https://jyotshnabanerjee-arch.github.io/Clarion_Society/` and allow that URL plus `http://localhost:5173/` for local development. Never add a service-role or secret key to repository variables or a Vite build.
 
 ## Branch workflow
 
@@ -111,7 +111,7 @@ The publishable key is designed for browser use and is already included in the p
 - `develop`: intended integration branch.
 - `feature/*`: focused implementation branches.
 
-The current feature set was developed across stacked pull requests. The branch audit found two race-condition fixes that had been merged only into intermediate branches; they have been carried into the release candidate rather than merging stale branches. The release candidate also adds password recovery, modal focus handling, Case Drops and Practice Lab publishing, article revision history, source-review reminders and the Library manual-review gate. Do not merge to `main` or deploy until CI, the database migrations, Pages configuration, Auth redirects and role-based browser checks are complete.
+The branch audit found two race-condition fixes that existed only in intermediate branches; both were carried into the reviewed release. Stale duplicate branches and the unapproved future-app proposal were not merged. The release adds password recovery, modal focus handling, Case Drops and Practice Lab publishing, article revision history, source-review reminders and the Library manual-review gate. CI and Pages deployment pass. Remaining launch work is Auth redirect configuration, founder onboarding, branch protection and real-account browser testing.
 
 ## Priority roadmap
 
