@@ -19,6 +19,8 @@ export default function FounderDashboard({ supabase, user, profile }) {
   const [mootApprovals, setMootApprovals] = useState([])
   const [libraryResources, setLibraryResources] = useState([])
   const [libraryApprovals, setLibraryApprovals] = useState([])
+  const [libraryFileOpened, setLibraryFileOpened] = useState({})
+  const [libraryFileReview, setLibraryFileReview] = useState({})
   const [mootFormOpen, setMootFormOpen] = useState(false)
   const [editingMootCase, setEditingMootCase] = useState(null)
   const [newMootCase, setNewMootCase] = useState({ title: '', summary: '', problem: '', jurisdiction: 'India', sources: '', last_checked_at: '' })
@@ -49,7 +51,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
         supabase.from('moot_cases').select('id,title,summary,problem,jurisdiction,sources,last_checked_at,status,content_version,published_at,created_at').order('created_at', { ascending: false }),
         supabase.from('moot_case_approvals').select('id,moot_case_id,founder_id,case_version,decision,note,created_at'),
         supabase.from('library_resources').select('id,title,description,category,resource_type,jurisdiction,file_name,file_size,storage_path,status,content_version,published_at,created_at,created_by').order('created_at', { ascending: false }),
-        supabase.from('library_resource_approvals').select('id,resource_id,founder_id,resource_version,decision,note,created_at'),
+        supabase.from('library_resource_approvals').select('id,resource_id,founder_id,resource_version,decision,file_reviewed,note,created_at'),
       ])
       if (generation !== requestGeneration.current) return
       const error = articleResult.error || submissionResult.error || approvalResult.error || mootResult.error || mootApprovalResult.error || libraryResult.error || libraryApprovalResult.error
@@ -184,7 +186,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
   const currentMootApprovals = (item) => mootApprovals.filter(vote => vote.moot_case_id === item.id && vote.case_version === item.content_version)
   const mootApprovedCount = (item) => currentMootApprovals(item).filter(vote => vote.decision === 'approve').length
   const currentLibraryApprovals = (item) => libraryApprovals.filter(vote => vote.resource_id === item.id && vote.resource_version === item.content_version)
-  const libraryApprovedCount = (item) => currentLibraryApprovals(item).filter(vote => vote.decision === 'approve').length
+  const libraryApprovedCount = (item) => currentLibraryApprovals(item).filter(vote => vote.decision === 'approve' && vote.file_reviewed === true).length
 
   function openMootEditor(item = null) {
     setEditingMootCase(item)
@@ -284,6 +286,8 @@ export default function FounderDashboard({ supabase, user, profile }) {
       if (error) throw error
       tab.opener = null
       tab.location.href = data.signedUrl
+      const reviewKey = `${item.id}:${item.content_version}`
+      setLibraryFileOpened(current => ({ ...current, [reviewKey]: true }))
     } catch (error) {
       tab.close()
       setMessage(error?.message || 'The Library document could not be opened.')
@@ -291,6 +295,11 @@ export default function FounderDashboard({ supabase, user, profile }) {
   }
 
   async function recordLibraryDecision(item, decision) {
+    const reviewKey = `${item.id}:${item.content_version}`
+    if (decision === 'approve' && (!libraryFileOpened[reviewKey] || !libraryFileReview[reviewKey])) {
+      setMessage('Open the current document and confirm its manual review before approving this Library version.')
+      return
+    }
     setBusyId(item.id)
     try {
       const { error } = await supabase.from('library_resource_approvals').upsert({
@@ -298,6 +307,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
         founder_id: user.id,
         resource_version: item.content_version,
         decision,
+        file_reviewed: decision === 'approve',
         note: notes['library-' + item.id] || null,
       }, { onConflict: 'resource_id,founder_id,resource_version' })
       if (error) throw error
@@ -436,6 +446,8 @@ export default function FounderDashboard({ supabase, user, profile }) {
           const votes = currentLibraryApprovals(item)
           const mine = votes.find(vote => vote.founder_id === user.id)
           const approved = libraryApprovedCount(item) === 3
+          const reviewKey = `${item.id}:${item.content_version}`
+          const mineReviewed = mine?.decision === 'approve' && mine?.file_reviewed === true
           return <article className="fd-article" data-reveal key={item.id}>
             <div className="fd-article-head"><div><span className="fd-tag">LIBRARY · {item.status.toUpperCase()}</span><h2>{item.title}</h2><p>Version {item.content_version} · {item.category} · {item.jurisdiction} · {item.file_name}</p></div><span className="fd-votes">{libraryApprovedCount(item)}/3 approvals</span></div>
             <p className="fd-summary">{item.description || 'No description provided.'}</p>
@@ -445,8 +457,12 @@ export default function FounderDashboard({ supabase, user, profile }) {
               return <span key={index} className={vote?.decision === 'approve' ? 'approved' : vote?.decision === 'request_changes' ? 'changes' : ''}>{vote?.decision === 'approve' ? <Check size={13}/> : vote?.decision === 'request_changes' ? <XCircle size={13}/> : <Clock3 size={13}/>} {vote ? (vote.founder_id === user.id ? 'Your decision' : 'Founder decision recorded') : 'Awaiting founder'}</span>
             })}</div>
             {item.status !== 'published' && <div className="fd-actions">
+              <div className="fd-file-review">
+                <label><input type="checkbox" checked={!!libraryFileReview[reviewKey]} disabled={!libraryFileOpened[reviewKey] || busyId === item.id || mineReviewed} onChange={e => setLibraryFileReview(current => ({...current, [reviewKey]:e.target.checked}))}/><span><strong>Manual file review</strong> I opened this exact version and checked its contents and source for appropriateness. This is a human review, not an antivirus scan.</span></label>
+                {!libraryFileOpened[reviewKey] && <small>Open the current document above before confirming your review.</small>}
+              </div>
               <textarea value={notes['library-' + item.id] || ''} onChange={e => setNotes(current => ({...current, ['library-' + item.id]:e.target.value}))} placeholder="Optional review note or requested changes"/>
-              <div><button className="fd-approve" disabled={busyId === item.id || mine?.decision === 'approve'} onClick={() => recordLibraryDecision(item, 'approve')}><Check size={14}/> Approve this version</button><button className="fd-request" disabled={busyId === item.id} onClick={() => recordLibraryDecision(item, 'request_changes')}><XCircle size={14}/> Request changes</button></div>
+              <div><button className="fd-approve" disabled={busyId === item.id || mineReviewed || !libraryFileOpened[reviewKey] || !libraryFileReview[reviewKey]} onClick={() => recordLibraryDecision(item, 'approve')}><Check size={14}/> Approve this version</button><button className="fd-request" disabled={busyId === item.id} onClick={() => recordLibraryDecision(item, 'request_changes')}><XCircle size={14}/> Request changes</button></div>
               <button className="fd-publish" disabled={!approved || busyId === item.id} onClick={() => publishLibraryResource(item)}>Publish after all 3 approvals</button>
               {!approved && <small>Publishing unlocks only after all three founders approve version {item.content_version}.</small>}
             </div>}
