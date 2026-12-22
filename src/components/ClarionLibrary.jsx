@@ -234,7 +234,7 @@ export default function ClarionLibrary({ supabase, user, profile, onNotice, onSi
   return <section className="clarion-library" data-reveal>
     <div className="library-intro" data-reveal>
       <div className="library-intro-mark"><BookOpen size={25}/></div>
-      <div><span className="library-kicker">RESEARCH RESOURCE CENTRE</span><h2>A library built <em>by Clarion.</em></h2><p>Browse and organise research materials uploaded by authorised Clarion editors. Resources are added directly through this website.</p></div>
+      <div><span className="library-kicker">RESEARCH RESOURCE CENTRE</span><h2>A library built <em>by Clarion.</em></h2><p>Browse research materials uploaded by authorised Clarion editors. New files remain private until all three founders approve the exact version after manual review. This review is not an antivirus scan.</p></div>
       <div className="library-count"><strong>{publishedCount}</strong><span>published resources</span></div>
     </div>
 
