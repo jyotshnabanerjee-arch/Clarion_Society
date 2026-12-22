@@ -64,7 +64,8 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 - Keep Journal, Case Files, World Affairs, Juris Guide, Know Your Rights, Case Drops and Moot Court empty until content is prepared.
 - Existing article and Moot Court composers capture source metadata, jurisdiction and source-check dates; the Library has a direct upload workflow.
-- Full immutable revision-history views, review/expiry reminders, Case Drops authoring and Practice Lab resource authoring are not yet complete.
+- Case Drops and Practice Lab resources now use the same source-aware article composer and three-founder publication gate; the database section constraint migration must be applied before release.
+- Immutable revision-history views and review/expiry reminders remain to be completed.
 - AI-assisted drafting is deferred until a safe, no-cost and private implementation is available; it must never publish automatically.
 - Require human source verification and the founder publication gate for public articles.
 
