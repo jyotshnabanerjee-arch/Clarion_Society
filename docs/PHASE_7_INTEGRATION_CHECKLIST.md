@@ -10,8 +10,8 @@ This phase starts by reconnecting the existing database-backed pages to their in
 - Supabase creates a `member` profile after signup and backfills existing Auth users without granting elevated roles.
 - New forum posts are forced into `hidden` status by RLS until an editor or founder moderates them.
 - The live Supabase project has the three-founder publication gates applied for articles, Moot Court and Library resources.
-- Case Drops and Practice Lab content now use the article composer and the same three-founder gate; the section-constraint migration must be applied before release.
-- The release candidate adds a manual per-founder file-review attestation for the exact Library version; its migration must be applied before that UI is deployed.
+- Case Drops and Practice Lab content now use the article composer and the same three-founder gate; the section-constraint migration is applied.
+- The manual per-founder file-review attestation for the exact Library version is implemented and its migration is applied.
 
 ## Required verification before release
 
