@@ -9,6 +9,8 @@ const sections = [
   ['world-affairs', 'World Affairs'],
   ['know-your-rights', 'Know Your Rights'],
   ['juris-guide', 'The Juris Guide'],
+  ['case-drops', 'Case Drops'],
+  ['practice-lab', 'The Practice Lab'],
 ]
 
 export default function FounderDashboard({ supabase, user, profile }) {
