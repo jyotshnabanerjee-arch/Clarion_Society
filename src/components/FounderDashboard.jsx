@@ -60,7 +60,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
         supabase.from('moot_case_approvals').select('id,moot_case_id,founder_id,case_version,decision,note,created_at'),
         supabase.from('library_resources').select('id,title,description,category,resource_type,jurisdiction,file_name,file_size,storage_path,status,content_version,published_at,created_at,created_by').order('created_at', { ascending: false }),
         supabase.from('library_resource_approvals').select('id,resource_id,founder_id,resource_version,decision,file_reviewed,note,created_at'),
-        supabase.from('article_revisions').select('id,article_id,content_version,title,slug,summary,body,sources,jurisdiction,last_checked_at,section,status,published_at,edited_by,created_at').order('created_at', { ascending: false }),
+        supabase.from('article_revisions').select('id,article_id,content_version,title,slug,summary,body,sources,jurisdiction,last_checked_at,section,status,published_at,edited_by,created_at').order('created_at', { ascending: false }).limit(100),
       ])
       if (generation !== requestGeneration.current) return
       const error = articleResult.error || submissionResult.error || approvalResult.error || mootResult.error || mootApprovalResult.error || libraryResult.error || libraryApprovalResult.error || revisionResult.error
@@ -114,6 +114,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
         jurisdiction: revision.jurisdiction,
         last_checked_at: revision.last_checked_at,
         section: revision.section,
+        status: 'draft',
       }).eq('id', article.id)
       if (error) throw error
       setMessage('Previous content restored as a new version. The approval process has restarted.')
