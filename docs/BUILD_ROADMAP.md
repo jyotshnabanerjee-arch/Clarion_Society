@@ -4,13 +4,13 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 ## Priority 0 — Establish a reliable release baseline
 
-**Status: release candidate under final review**
+**Status: public review deployment live; account onboarding and browser acceptance tests remain**
 
-- The stable application foundation is already present in `main`; the illustrated homepage and final hardening changes remain in a separate release-candidate branch until reviewed.
+- The illustrated homepage and launch-hardening release has been merged to `main`; `develop` is synchronised with the same application tree.
 - Several older stacked branches contain duplicate or incomplete histories; integrate only verified missing changes, not entire stale branches.
 - Run unit tests, lint, production build and browser-level checks at desktop and mobile widths.
 - Use `npm ci` and the committed lockfile for deterministic installs.
-- GitHub Pages requires a one-time repository setting: Settings → Pages → Source → GitHub Actions.
+- GitHub Pages is enabled; the `main` branch deployment has succeeded and is live at `https://jyotshnabanerjee-arch.github.io/Clarion_Society/`.
 - Add the final Pages URL and local development URL to the Supabase Auth redirect allow-list.
 
 **Release gate:** a clean build, navigation check, responsive review, no exposed secrets and no unresolved high-severity database issues.
@@ -109,5 +109,5 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 - Browser-facing database roles have had dangerous broad table privileges removed.
 - The connected Auth project currently has no registered users, so role-based runtime testing is pending.
 - `main` contains the stable website foundation; the animation and final hardening candidate has not yet been merged.
-- GitHub Pages is not yet enabled and no public deployment has been made.
-- The Supabase Auth redirect allow-list still requires configuration.
+- GitHub Pages deployment from `main` succeeded. The public review site is live; production readiness still depends on Auth onboarding and end-to-end checks.
+- The Supabase Auth redirect allow-list still requires configuration. Main branch protection is not enabled and should be configured by the repository owner.
