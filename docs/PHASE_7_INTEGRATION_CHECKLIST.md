@@ -30,8 +30,8 @@ This phase starts by reconnecting the existing database-backed pages to their in
 - Founder accounts must be promoted through a trusted administrative process. Signup metadata and GitHub collaborator status must never grant founder privileges.
 - The Forum moderation queue, reports and submission review are available in the Administration workspace; project applications, announcements and the contact inbox are founder-only.
 - Case Drops and Contributor Portfolios sync only when a member is signed in and explicitly saves. Unsigned drafts remain local; this is not yet a full automatic offline-sync queue.
-- The current preview should not be described as production-ready until build, RLS and end-to-end checks pass.
-- GitHub Pages must be enabled manually with Source set to GitHub Actions. The workflow cannot create the Pages site using the default `GITHUB_TOKEN`.
+- The public review deployment is live. Do not describe it as production-ready until Auth onboarding and end-to-end role tests pass.
+- GitHub Pages is enabled and the `main` deployment workflow has completed successfully.
 - Library uploads remain private until the current file version has three founder approvals and three manual file-review attestations. This does not replace antivirus scanning; do not upload untrusted files.
 
 ## Security boundaries
