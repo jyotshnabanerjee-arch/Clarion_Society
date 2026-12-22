@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, BookOpen, Scale, Globe2, MessageCircle, GraduationCap, Search, Menu, X, ChevronRight, Feather, ShieldCheck, LogIn, LogOut, Send, FileText, Gavel, Mail, BriefcaseBusiness, ExternalLink } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { validateContactPayload } from './lib/validation.js'
@@ -8,6 +8,7 @@ import OfflineHub from './components/OfflineHub'
 import CommunityHub from './components/CommunityHub'
 import AdminConsole from './components/AdminConsole'
 import ClarionLibrary from './components/ClarionLibrary'
+import HomeExperience from './components/HomeExperience'
 
 const nav = [
   ['Home','home'],['The Clarion Journal','journal'],['The Clarion Library','library'],['Case Files','case-files'],['World Affairs','world-affairs'],
@@ -60,6 +61,9 @@ function App() {
   const [profile,setProfile] = useState(null)
   const [authOpen,setAuthOpen] = useState(false)
   const [authMode,setAuthMode] = useState('signin')
+  const [authFeedback,setAuthFeedback] = useState('')
+  const authPreviousFocus = useRef(null)
+  const articlePreviousFocus = useRef(null)
   const [authEmail,setAuthEmail] = useState('')
   const [authPassword,setAuthPassword] = useState('')
   const [displayName,setDisplayName] = useState('')
@@ -81,15 +85,23 @@ function App() {
   useEffect(() => {
     if (!supabase) return
     let active = true
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,session) => {
+    let authEventReceived = false
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((event,session) => {
+      authEventReceived = true
       if (active) setUser(session?.user ?? null)
+      if (active && event === 'PASSWORD_RECOVERY') {
+        setAuthMode('update-password')
+        setAuthFeedback('')
+        setAuthOpen(true)
+      }
     })
     supabase.auth.getSession()
       .then(({data,error}) => {
-        if (active && !error) setUser(data.session?.user ?? null)
+        // A newer auth event always wins over the initial asynchronous session read.
+        if (active && !error && !authEventReceived) setUser(data.session?.user ?? null)
       })
       .catch(() => {
-        if (active) setNotice('Your session could not be checked. Please try signing in again.')
+        if (active && !authEventReceived) setNotice('Your session could not be checked. Please try signing in again.')
       })
     return () => {
       active = false
@@ -110,11 +122,59 @@ function App() {
   }, [user])
 
   useEffect(() => {
-    if (!selectedArticle) return
-    const closeOnEscape = event => { if (event.key === 'Escape') setSelectedArticle(null) }
-    window.addEventListener('keydown', closeOnEscape)
-    document.querySelector('.article-reader-close')?.focus()
-    return () => window.removeEventListener('keydown', closeOnEscape)
+    if (!authOpen) {
+      authPreviousFocus.current?.focus?.()
+      authPreviousFocus.current = null
+      return
+    }
+    if (!authPreviousFocus.current) authPreviousFocus.current = document.activeElement
+    const dialog = document.querySelector('.auth-modal')
+    const focusable = () => [...(dialog?.querySelectorAll('button:not([disabled]),input:not([disabled]),a[href],select,textarea,[tabindex]:not([tabindex="-1"])') || [])]
+    focusable()[0]?.focus()
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = event => {
+      if (event.key === 'Escape') { setAuthOpen(false); return }
+      if (event.key !== 'Tab') return
+      const items = focusable()
+      if (!items.length) { event.preventDefault(); dialog?.focus(); return }
+      const first = items[0], last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [authOpen, authMode])
+
+  useEffect(() => {
+    if (!selectedArticle) {
+      articlePreviousFocus.current?.focus?.()
+      articlePreviousFocus.current = null
+      return
+    }
+    articlePreviousFocus.current = document.activeElement
+    const dialog = document.querySelector('.article-reader')
+    const focusable = () => [...(dialog?.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])') || [])]
+    focusable()[0]?.focus()
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = event => {
+      if (event.key === 'Escape') { setSelectedArticle(null); return }
+      if (event.key !== 'Tab') return
+      const items = focusable()
+      if (!items.length) { event.preventDefault(); dialog?.focus(); return }
+      const first = items[0], last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+    }
   }, [selectedArticle])
 
   useEffect(() => {
@@ -166,7 +226,7 @@ function App() {
 
     const loadPageContent = async () => {
       try {
-        if (['journal','case-files','world-affairs','rights','juris-guide'].includes(page)) {
+        if (['journal','case-files','world-affairs','rights','juris-guide','case-drops','practice-lab'].includes(page)) {
           const section = page === 'rights' ? 'know-your-rights' : page === 'juris-guide' ? 'juris-guide' : page
           const {data,error} = await supabase.from('articles')
             .select('id,title,summary,body,sources,jurisdiction,last_checked_at,section,published_at,slug')
@@ -204,20 +264,39 @@ function App() {
 
   async function authenticate(e) {
     e.preventDefault()
-    if (!supabase) { setNotice('Connect the Supabase environment variables to enable member accounts.'); return }
+    if (!supabase) { setAuthFeedback('Member services are not connected yet.'); return }
     setBusy(true)
-    setNotice('')
+    setAuthFeedback('')
+    const redirectTo = new URL(import.meta.env.BASE_URL, window.location.origin).toString()
     try {
-      const result = authMode === 'signup'
-        ? await supabase.auth.signUp({email:authEmail,password:authPassword,options:{data:{display_name:displayName || 'Clarion Member'},emailRedirectTo:new URL(import.meta.env.BASE_URL,window.location.origin).toString()}})
-        : await supabase.auth.signInWithPassword({email:authEmail,password:authPassword})
-      if (result.error) setNotice(result.error.message)
-      else {
-        setNotice(authMode==='signup'?'Account created. Check your email if confirmation is enabled.':'Welcome back.')
-        if(authMode==='signin') setAuthOpen(false)
+      if (authMode === 'reset') {
+        const { error } = await supabase.auth.resetPasswordForEmail(authEmail.trim().toLowerCase(), { redirectTo })
+        if (error) throw error
+        setAuthOpen(false)
+        setNotice('If the address is registered, a password reset link has been sent.')
+      } else if (authMode === 'update-password') {
+        const { error } = await supabase.auth.updateUser({ password: authPassword })
+        if (error) throw error
+        setAuthOpen(false)
+        setAuthPassword('')
+        setNotice('Your password has been updated.')
+      } else if (authMode === 'signup') {
+        const { error } = await supabase.auth.signUp({
+          email: authEmail.trim().toLowerCase(),
+          password: authPassword,
+          options: { data: { display_name: displayName.trim() || 'Clarion Member' }, emailRedirectTo: redirectTo }
+        })
+        if (error) throw error
+        setAuthFeedback('Account created. Check your email to confirm your address before signing in.')
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email: authEmail.trim().toLowerCase(), password: authPassword })
+        if (error) throw error
+        setAuthOpen(false)
+        setAuthPassword('')
+        setNotice('Welcome back.')
       }
     } catch (error) {
-      setNotice(error?.message || 'Authentication could not be completed. Please try again.')
+      setAuthFeedback(error?.message || 'Authentication could not be completed. Please try again.')
     } finally {
       setBusy(false)
     }
@@ -239,7 +318,7 @@ function App() {
     if (!supabase) return
     setBusy(true)
     try {
-      const {error} = await supabase.from('submissions').insert({author_id:user.id,title:draftTitle,content:draftBody,section:page==='juris-guide'?'juris-guide':page==='rights'?'know-your-rights':page==='case-files'||page==='moot-court'?'case-files':page==='world-affairs'?'world-affairs':'journal'})
+      const {error} = await supabase.from('submissions').insert({author_id:user.id,title:draftTitle,content:draftBody,section:page==='juris-guide'?'juris-guide':page==='rights'?'know-your-rights':page==='case-drops'?'case-drops':page==='practice-lab'?'practice-lab':page==='case-files'||page==='moot-court'?'case-files':page==='world-affairs'?'world-affairs':'journal'})
       if (error) throw error
       setNotice('Your submission has been sent for review.')
       setDraftTitle('')
@@ -354,21 +433,17 @@ function App() {
         {profile?.role === 'founder' && <button className="member-btn" onClick={()=>go('founder-dashboard')}><ShieldCheck size={15}/> Founder</button>}
         {['founder','editor'].includes(profile?.role) && <button className="member-btn admin-shortcut" onClick={()=>go('admin-console')}><ShieldCheck size={15}/> Admin</button>}
         {user ? <button className="member-btn" onClick={signOut}><LogOut size={15}/> Sign out</button> : <button className="member-btn" onClick={()=>{setAuthMode('signin');setAuthOpen(true)}}><LogIn size={15}/> Member sign in</button>}
-        <button className="mobile-menu" onClick={()=>setMobileOpen(!mobileOpen)} aria-label="Toggle menu">{mobileOpen?<X/>:<Menu/>}</button>
+        <button className="mobile-menu" onClick={()=>setMobileOpen(!mobileOpen)} aria-label="Toggle menu" aria-expanded={mobileOpen} aria-controls="mobile-navigation">{mobileOpen?<X/>:<Menu/>}</button>
       </div>
     </header>
-    {mobileOpen && <div className="mobile-nav">{navGroups.map(group=><details key={group.label} open={group.items.some(([,id])=>id===page)}><summary>{group.label}<ChevronRight size={14}/></summary>{group.items.map(([label,id])=><button key={id} onClick={e=>{go(id);e.currentTarget.closest('details')?.removeAttribute('open')}}>{label}<ChevronRight size={14}/></button>)}</details>)}</div>}
+    {mobileOpen && <div className="mobile-nav" id="mobile-navigation">{navGroups.map(group=><details key={group.label} open={group.items.some(([,id])=>id===page)}><summary>{group.label}<ChevronRight size={14}/></summary>{group.items.map(([label,id])=><button key={id} onClick={e=>{go(id);e.currentTarget.closest('details')?.removeAttribute('open')}}>{label}<ChevronRight size={14}/></button>)}</details>)}</div>}
     <main key={page} className="page-transition">
       {page==='founder-dashboard' ? <FounderDashboard supabase={supabase} user={user} profile={profile}/> : page==='admin-console' ? <section className="page-wrap"><div className="page-hero" data-reveal><div className="eyebrow"><span/> CLARION / ADMINISTRATION</div><h1>Administration</h1><p>A focused workspace for authorised Clarion administrators.</p></div><AdminConsole supabase={supabase} user={user} profile={profile} onNotice={setNotice}/></section> : page==='community' ? <section className="page-wrap"><div className="page-hero" data-reveal><div className="eyebrow"><span/> CLARION / COMMUNITY</div><h1>Community</h1><p>Projects, announcements and ways to contribute.</p></div><CommunityHub supabase={supabase} user={user} profile={profile} onNotice={setNotice} onSignIn={()=>{setAuthMode('signin');setAuthOpen(true)}}/></section> : page==='member-profile' ? <section className="page-wrap"><div className="page-hero" data-reveal><div className="eyebrow"><span/> CLARION / MEMBER SPACE</div><h1>My profile</h1><p>Manage your member card and visibility.</p></div><CommunityHub mode="profile" supabase={supabase} user={user} profile={profile} onNotice={setNotice} onSignIn={()=>{setAuthMode('signin');setAuthOpen(true)}}/></section> : page==='library' ? <section className="page-wrap"><div className="page-hero" data-reveal><div className="eyebrow"><span/> CLARION / RESEARCH LIBRARY</div><h1>The Clarion Library</h1><p>Browse, search and access research resources uploaded directly by authorised Clarion editors.</p></div><ClarionLibrary supabase={supabase} user={user} profile={profile} onNotice={setNotice} onSignIn={()=>{setAuthMode('signin');setAuthOpen(true)}}/></section> : page==='home' ? <>
-        <section className="hero">
-          <div className="hero-copy" data-reveal><div className="eyebrow"><span/> A STUDENT-LED INITIATIVE</div><h1>Law begins with<br/><em>understanding.</em></h1><p className="hero-lead">A space to question, research and engage with the ideas that shape law, justice and society.</p><div className="hero-buttons"><button className="primary-btn" onClick={()=>go('about')}>Discover Clarion <ArrowRight size={17}/></button><button className="text-btn" onClick={()=>go('journal')}>Explore our journal <ChevronRight size={16}/></button></div><div className="hero-note"><ShieldCheck size={17}/> Independent learning. Responsible dialogue. Shared curiosity.</div></div>
-          <div className="hero-art" data-reveal style={{'--reveal-delay':'120ms'}}><div className="art-ring ring-one"/><div className="art-ring ring-two"/><div className="art-center"><Scale size={72} strokeWidth={1}/><span>CLARION</span><small>CLARITY · INTEGRITY · JUSTICE</small></div><div className="art-caption">THE PURSUIT OF<br/>A CLEARER PERSPECTIVE</div><div className="art-number">01 <span>/ 06</span></div></div>
-        </section>
-        <section className="intro-strip" data-reveal><span className="strip-label">OUR PURPOSE</span><p>Making legal knowledge more accessible while encouraging young people to think independently, write responsibly and participate meaningfully.</p><button onClick={()=>go('about')}>Our founding idea <ArrowRight size={15}/></button></section>
+        <HomeExperience onNavigate={go} />
         <section className="section-wrap"><div className="section-heading" data-reveal><div><div className="eyebrow">EXPLORE CLARION</div><h2>Where curiosity meets <em>the law.</em></h2></div><p>Explore our work, learn at your own pace and find a place to contribute.</p></div><div className="feature-grid">{sections.map((s,i)=><button className="feature-card" data-reveal style={{'--reveal-delay':`${(i%4)*70}ms`}} key={s.page} onClick={()=>go(s.page)}><div className="feature-top"><span className="feature-icon"><s.icon size={21}/></span><span className="feature-index">0{i+1}</span></div><span className="card-tag">{s.tag}</span><h3>{s.title}</h3><p>{s.desc}</p><span className="card-link">Explore section <ArrowRight size={15}/></span></button>)}</div></section>
         <section className="journal-band" data-reveal><div><div className="eyebrow light">A PLACE FOR IDEAS</div><h2>Read closely.<br/><em>Think critically.</em></h2><p>The Clarion Journal brings together student perspectives, accessible legal explainers and research-led writing.</p><button className="light-btn" onClick={()=>go('journal')}>Visit the Journal <ArrowRight size={16}/></button></div><div className="journal-quote"><span>“</span><p>Clarity in thought.<br/>Integrity in justice.</p><small>THE CLARION PRINCIPLE</small></div></section>
         <section className="section-wrap latest" data-reveal><div className="section-heading"><div><div className="eyebrow">START EXPLORING</div><h2>Ideas worth <em>your time.</em></h2></div><button className="outline-btn" onClick={()=>go('journal')}>View all writing <ArrowRight size={15}/></button></div><div className="empty-state" data-reveal><BookOpen size={27}/><h3>No publications yet.</h3><p>Published Clarion writing will appear here once your editors add and approve content.</p></div></section>
-      </> : (['case-drops','portfolios'].includes(page) || (['rights','juris-guide'].includes(page) && articles.length===0)) ? <section className="page-wrap"><div className="page-hero" data-reveal><div className="eyebrow"><span/> CLARION / {page.toUpperCase().replaceAll('-',' ')}</div><h1>{pageCopy[page]?.[0] || 'Explore Clarion'}</h1><p>{pageCopy[page]?.[1]}</p></div><OfflineHub page={page} onNotice={setNotice} supabase={supabase} user={user}/></section> : <section className="page-wrap">
+      </> : (page==='portfolios' || (['rights','juris-guide','case-drops'].includes(page) && articles.length===0)) ? <section className="page-wrap"><div className="page-hero" data-reveal><div className="eyebrow"><span/> CLARION / {page.toUpperCase().replaceAll('-',' ')}</div><h1>{pageCopy[page]?.[0] || 'Explore Clarion'}</h1><p>{pageCopy[page]?.[1]}</p></div><OfflineHub page={page} onNotice={setNotice} supabase={supabase} user={user}/></section> : <section className="page-wrap">
         <div className="page-hero" data-reveal><div className="eyebrow"><span/> CLARION / {page.toUpperCase().replaceAll('-',' ')}</div><h1>{pageCopy[page]?.[0] || 'Explore Clarion'}</h1><p>{pageCopy[page]?.[1]}</p></div>
         {page==='about' ? <div className="about-content" data-reveal><div><span className="card-tag">OUR IDENTITY</span><h2>Curiosity, guided by <em>integrity.</em></h2><p>Clarion Legal Society is an independent, student-led organisation founded by three students with a profound interest in law, justice and society. We aim to make legal knowledge accessible and create opportunities for young people to explore the law through research, discussion and responsible publication.</p><p>Our work is educational. Clarion is not a law firm or legal consultancy and does not provide legal advice.</p></div><div className="values-list">{['Intellectual curiosity','Integrity and accountability','Accessibility of legal knowledge','Collaboration and respectful dialogue','Justice and civic awareness'].map((v,i)=><div key={v}><span>0{i+1}</span>{v}</div>)}</div></div>
          : page==='organisation' ? <div className="organisation-content" data-reveal>
@@ -381,7 +456,7 @@ function App() {
           <div className="organisation-principles"><span className="card-tag">ACCOUNTABILITY</span><h3>Publication is a shared responsibility.</h3><p>Articles, Moot Court exercises and Library resources require unanimous approval from all three founders for the current version. Changes create a new version and restart the approval process.</p></div>
         </div>
         : page==='contact' ? contactPanel
-: page==='practice-lab' ? <PracticeLab/> : page==='moot-court' ? <><div className="info-panel" data-reveal><Gavel size={28}/><h2>Learn the craft of legal argument.</h2><p>Read the fictional case problem, identify the legal issues and prepare arguments for either side. These are educational simulations, not actual legal proceedings.</p></div><div className="moot-grid">{mootCases.map(c=><article className="moot-card" data-reveal key={c.id}><span className="card-tag">EDUCATIONAL SIMULATION</span><h3>{c.title}</h3><p>{c.summary}</p><small className="moot-meta">{c.jurisdiction} · sources checked {c.last_checked_at || 'date not recorded'}</small><details><summary>Read the case problem</summary><p>{c.problem}</p></details>{!!c.sources?.length && <details><summary>Sources and further reading</summary><ul>{c.sources.map((source,index)=>{const url=typeof source==='string'?source:source?.url;return /^https?:\/\//i.test(url||'')?<li key={index}><a href={url} target="_blank" rel="noopener noreferrer">Source {index+1} <ExternalLink size={12}/></a></li>:null})}</ul></details>}<button className="primary-btn" onClick={()=>{setSelectedMootCase(c.id);setDraftTitle('petitioner');setDraftBody('');setShowSubmit(true)}}>Submit an argument <ArrowRight size={15}/></button></article>)}</div>{mootCases.length===0&&<div className="empty-state"><Gavel size={27}/><h3>Case problems are being prepared.</h3><p>Educational simulations will appear here when published.</p></div>}</>
+: page==='practice-lab' ? <PracticeLab articles={currentArticles} onOpenArticle={setSelectedArticle} onSubmit={()=>setShowSubmit(true)} canSubmit={!!user}/> : page==='moot-court' ? <><div className="info-panel" data-reveal><Gavel size={28}/><h2>Learn the craft of legal argument.</h2><p>Read the fictional case problem, identify the legal issues and prepare arguments for either side. These are educational simulations, not actual legal proceedings.</p></div><div className="moot-grid">{mootCases.map(c=><article className="moot-card" data-reveal key={c.id}><span className="card-tag">EDUCATIONAL SIMULATION</span><h3>{c.title}</h3><p>{c.summary}</p><small className="moot-meta">{c.jurisdiction} · sources checked {c.last_checked_at || 'date not recorded'}</small><details><summary>Read the case problem</summary><p>{c.problem}</p></details>{!!c.sources?.length && <details><summary>Sources and further reading</summary><ul>{c.sources.map((source,index)=>{const url=typeof source==='string'?source:source?.url;return /^https?:\/\//i.test(url||'')?<li key={index}><a href={url} target="_blank" rel="noopener noreferrer">Source {index+1} <ExternalLink size={12}/></a></li>:null})}</ul></details>}<button className="primary-btn" onClick={()=>{setSelectedMootCase(c.id);setDraftTitle('petitioner');setDraftBody('');setShowSubmit(true)}}>Submit an argument <ArrowRight size={15}/></button></article>)}</div>{mootCases.length===0&&<div className="empty-state"><Gavel size={27}/><h3>Case problems are being prepared.</h3><p>Educational simulations will appear here when published.</p></div>}</>
         : page==='forum' ? <><div className="toolbar"><span>{forumPosts.length} discussions</span><button className="primary-btn" onClick={()=>setShowSubmit(true)}><MessageCircle size={16}/> Start a discussion</button></div>{forumPosts.length ? <div className="discussion-list">{forumPosts.map(p=><article data-reveal key={p.id}><span className="card-tag">{p.topic}</span><h3>{p.title}</h3><p>{p.body}</p><small>{new Date(p.created_at).toLocaleDateString()}</small><button className="report-link" onClick={()=>reportForumPost(p.id)}>Report to moderators</button></article>)}</div> : <div className="empty-state"><MessageCircle size={27}/><h3>The conversation starts here.</h3><p>Discussion threads will appear here. Anyone can read public discussions; registered members can contribute.</p></div>}</>
         : <><div className="toolbar"><label className="search-field"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search this section"/></label>{user && <button className="primary-btn" onClick={()=>setShowSubmit(true)}><Feather size={16}/> Submit your work</button>}</div>{currentArticles.length ? <div className="article-list">{currentArticles.map((a,i)=><article className="article-row" data-reveal key={a.id||a.title}><span className="article-count">{String(i+1).padStart(2,'0')}</span><div><span className="card-tag">{a.section?.replaceAll('-',' ')}</span><h3>{a.title}</h3><p>{a.summary}</p>{a.jurisdiction && <small className="article-jurisdiction">{a.jurisdiction}</small>}</div><span className="article-date">{a.published_at && !Number.isNaN(Date.parse(a.published_at)) ? new Date(a.published_at).toLocaleDateString() : ''}</span><button className="article-read" onClick={()=>setSelectedArticle(a)}>Read article <ArrowRight size={14}/></button></article>)}</div> : <div className="empty-state"><BookOpen size={27}/><h3>No publications yet.</h3><p>Content will appear here after it has been uploaded and approved by the Clarion editorial team.</p></div>}<p className="public-note">Public reading is open to everyone. Registered members can submit original work for editorial review.</p></>}
         {showSubmit && <form className="submit-panel" data-reveal onSubmit={page==='forum'?postForum:page==='moot-court'?submitMoot:submitWork}><div className="panel-head"><h3>{page==='forum'?'Start a discussion':page==='moot-court'?'Submit your Moot Court argument':'Submit work for review'}</h3><button type="button" onClick={()=>setShowSubmit(false)}><X size={18}/></button></div>{page==='moot-court'?<select required value={draftTitle} onChange={e=>setDraftTitle(e.target.value)}><option value="petitioner">Petitioner</option><option value="respondent">Respondent</option><option value="judge">Judge / Bench notes</option></select>:<input required minLength={3} maxLength={page==='forum'?140:160} value={draftTitle} onChange={e=>setDraftTitle(e.target.value)} placeholder="Title"/>}<textarea required minLength={page==='forum'?10:page==='moot-court'?20:20} maxLength={page==='forum'?5000:page==='moot-court'?20000:30000} rows="5" value={draftBody} onChange={e=>setDraftBody(e.target.value)} placeholder={page==='forum'?'Write your discussion post…':page==='moot-court'?'Write your arguments, issues and proposed remedy…':'Write or paste your submission…'}/><button className="primary-btn" disabled={busy}>{busy?'Sending…':'Send for review'} <Send size={15}/></button></form>}
@@ -407,7 +482,7 @@ function App() {
       {notice && <div className="notice" role="status"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={15}/></button></div>}
     </main>
     <footer><div className="footer-main"><div className="footer-brand"><span className="brand-mark"><Scale size={22}/></span><div><b>CLARION</b><small>LEGAL SOCIETY</small></div></div><p>Clarity in thought. Integrity in justice.</p><div className="footer-links">{nav.slice(1,7).map(([label,id])=><button key={id} onClick={()=>go(id)}>{label}</button>)}</div></div><div className="footer-bottom"><span>© 2026 Clarion Legal Society</span><span>Educational initiative · Not a law firm or legal consultancy</span><span>{isSupabaseConfigured?'MEMBER SERVICES CONNECTED':'FOUNDATION PREVIEW'}</span></div></footer>
-    {authOpen && <div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><div className="auth-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setAuthOpen(false)}><X/></button><div className="eyebrow">CLARION MEMBERS</div><h2>{authMode==='signin'?'Welcome back.':'Join the conversation.'}</h2><p>Public reading is open to everyone. A member account is needed to submit work and participate.</p><form onSubmit={authenticate}>{authMode==='signup'&&<input value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Display name"/>}<input type="email" required value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="Email address"/><input type="password" required minLength="8" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="Password (at least 8 characters)"/><button className="primary-btn" disabled={busy}>{busy?'Please wait…':authMode==='signin'?'Sign in':'Create account'} <ArrowRight size={16}/></button></form><button className="switch-auth" onClick={()=>setAuthMode(authMode==='signin'?'signup':'signin')}>{authMode==='signin'?'New to Clarion? Create an account':'Already a member? Sign in'}</button>{!isSupabaseConfigured&&<small className="config-hint">Member services activate when the Supabase keys are added to the project environment.</small>}</div></div>}
+    {authOpen && <div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><div className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-description" tabIndex="-1" onClick={e=>e.stopPropagation()}><button className="modal-close" aria-label="Close sign-in dialog" onClick={()=>setAuthOpen(false)}><X/></button><div className="eyebrow">CLARION MEMBERS</div><h2 id="auth-title">{authMode==='signin'?'Welcome back.':authMode==='signup'?'Join the conversation.':authMode==='reset'?'Reset your password.':'Choose a new password.'}</h2><p id="auth-description">{authMode==='update-password'?'Choose a new password for your Clarion account.':authMode==='reset'?'Enter your email address and we will send a reset link if an account matches.':'Public reading is open to everyone. A member account is needed to submit work and participate.'}</p><form onSubmit={authenticate}>{authMode==='signup'&&<input aria-label="Display name" value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Display name"/>}{authMode!=='update-password'&&<input type="email" required aria-label="Email address" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="Email address"/>}{['signin','signup','update-password'].includes(authMode)&&<input type="password" required minLength="8" aria-label={authMode==='update-password'?'New password':'Password'} value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder={authMode==='update-password'?'New password (at least 8 characters)':'Password (at least 8 characters)'}/>}<button className="primary-btn" disabled={busy}>{busy?'Please wait…':authMode==='signin'?'Sign in':authMode==='signup'?'Create account':authMode==='reset'?'Send reset link':'Update password'} <ArrowRight size={16}/></button></form>{authFeedback&&<p className="auth-feedback" role="status">{authFeedback}</p>}{authMode==='signin'&&<button type="button" className="switch-auth" onClick={()=>{setAuthMode('reset');setAuthFeedback('')}}>Forgot password?</button>}{['signin','signup'].includes(authMode)?<button type="button" className="switch-auth" onClick={()=>{setAuthMode(authMode==='signin'?'signup':'signin');setAuthFeedback('')}}>{authMode==='signin'?'New to Clarion? Create an account':'Already a member? Sign in'}</button>:<button type="button" className="switch-auth" onClick={()=>{setAuthMode('signin');setAuthPassword('');setAuthFeedback('')}}>Back to sign in</button>}{!isSupabaseConfigured&&<small className="config-hint">Member services activate when the Supabase keys are added to the project environment.</small>}</div></div>}
   </div>
 }
 export default App

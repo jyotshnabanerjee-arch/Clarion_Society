@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowUpRight, FileSearch, Scale, Users, ShieldCheck, ClipboardList } from 'lucide-react'
+import { ArrowUpRight, BookOpen, FileSearch, Scale, Users, ShieldCheck, ClipboardList } from 'lucide-react'
 import './PracticeLab.css'
 import SimulationSuite from './SimulationSuite'
 
@@ -29,7 +29,7 @@ const groups = [
   ]}
 ]
 
-export default function PracticeLab() {
+export default function PracticeLab({ articles = [], onOpenArticle = () => {}, onSubmit = () => {}, canSubmit = false }) {
   const [expanded, setExpanded] = useState('Case Drops')
   return <div className="practice-lab" data-reveal>
     <div className="pl-intro">
@@ -38,6 +38,16 @@ export default function PracticeLab() {
     </div>
     <div className="pl-principles"><span><ShieldCheck size={17}/> Educational, not legal advice</span><span><FileSearch size={17}/> Source-led and reviewed</span><span><Users size={17}/> Collaborative by design</span></div>
     <section className="pl-simulations"><div className="pl-group-head"><span>INTERACTIVE PRACTICE / 05 SIMULATORS</span><h2>Enter the <em>Simulation Suite.</em></h2><p>Choose a scenario, make your decisions and learn from the consequences. These short exercises are designed to be replayed.</p></div><SimulationSuite/></section>
+    <section className="pl-published-resources" data-reveal>
+      <div className="pl-group-head"><span>CLARION / PUBLISHED RESOURCES</span><h2>Research and work <em>from the community.</em></h2><p>Reviewed Practice Lab resources will appear here when the editorial team publishes them. No unapproved material is displayed.</p></div>
+      {canSubmit && <button type="button" className="pl-submit-btn" onClick={onSubmit}>Submit work for review <ArrowUpRight size={15}/></button>}
+      {articles.length ? <div className="pl-resource-grid">{articles.map(article => <article className="pl-resource-card" data-reveal key={article.id}>
+        <span className="pl-kicker">{article.jurisdiction || 'Jurisdiction not specified'}{article.last_checked_at ? ' · Sources checked '+article.last_checked_at : ''}</span>
+        <h3>{article.title}</h3>
+        <p>{article.summary || 'Open this resource to read the full publication.'}</p>
+        <button type="button" onClick={() => onOpenArticle(article)}>Read resource <ArrowUpRight size={14}/></button>
+      </article>)}</div> : <div className="pl-resource-empty"><BookOpen size={22}/><h3>No Practice Lab resources have been published yet.</h3><p>Approved research, practitioner resources and learning materials will appear here after they are uploaded and reviewed.</p></div>}
+    </section>
     {groups.map(group => <section className="pl-group" data-reveal key={group.number}>
       <div className="pl-group-head"><span>{group.number} / {group.eyebrow}</span><h2>{group.title}</h2><p>{group.intro}</p></div>
       <div className="pl-items">{group.items.map(([title,description,guardrail],index) => <article data-reveal className={expanded===title?'pl-item expanded':'pl-item'} key={title}>

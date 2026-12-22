@@ -1,7 +1,13 @@
 # Codex instructions — Clarion Legal Society
 
 ## Project intent
-Build a polished, accessible and trustworthy student-led legal education and research website. The brand is editorial and institutional: deep navy, warm ivory, muted gold, elegant serif display headings and clear sans-serif body text.
+Build a polished, accessible and trustworthy student-led legal education and research website. The brand uses exactly five colours: dark green #0A3323, moss green #839958, beige #F7F4D5, rosy brown #D3968C and midnight green #105666. Use elegant serif display headings and clear sans-serif body text. Do not introduce additional colour families.
+
+## Visual and motion direction
+- Use the five approved brand colours exclusively: #0A3323, #839958, #F7F4D5, #D3968C and #105666.
+- The homepage introduction plays on homepage entry: illustrated courtroom, animated illustrated Lady Justice, then Clarion identity. Include an immediate skip control and respect reduced-motion preferences.
+- The Mission/Vision/Identity/Values dashboard is the only area with elaborate layered 3D cards. Other interfaces use restrained transitions and micro-interactions.
+- Keep the design readable, responsive and performant. Do not use unrelated purple, navy, gold or other accent palettes.
 
 ## Stack
 - Vite + React (JavaScript)
