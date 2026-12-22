@@ -454,7 +454,9 @@ export default function FounderDashboard({ supabase, user, profile }) {
             <div className="fd-source-links"><span>DOCUMENT</span><button type="button" onClick={() => openLibraryFile(item)}>Open document · {item.file_name}</button></div>
             <div className="fd-vote-list">{[0,1,2].map(index => {
               const vote = votes[index]
-              return <span key={index} className={vote?.decision === 'approve' ? 'approved' : vote?.decision === 'request_changes' ? 'changes' : ''}>{vote?.decision === 'approve' ? <Check size={13}/> : vote?.decision === 'request_changes' ? <XCircle size={13}/> : <Clock3 size={13}/>} {vote ? (vote.founder_id === user.id ? 'Your decision' : 'Founder decision recorded') : 'Awaiting founder'}</span>
+              const approvedVote = vote?.decision === 'approve' && vote?.file_reviewed === true
+              const incompleteVote = vote?.decision === 'approve' && vote?.file_reviewed !== true
+              return <span key={index} className={approvedVote ? 'approved' : vote?.decision === 'request_changes' || incompleteVote ? 'changes' : ''}>{approvedVote ? <Check size={13}/> : vote?.decision === 'request_changes' ? <XCircle size={13}/> : <Clock3 size={13}/>} {approvedVote ? (vote.founder_id === user.id ? 'Your file review recorded' : 'Founder file review recorded') : incompleteVote ? 'File review incomplete' : vote?.decision === 'request_changes' ? 'Changes requested' : 'Awaiting founder'}</span>
             })}</div>
             {item.status !== 'published' && <div className="fd-actions">
               <div className="fd-file-review">
