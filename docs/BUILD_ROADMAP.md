@@ -11,7 +11,6 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 - Run unit tests, lint, production build and browser-level checks at desktop and mobile widths.
 - Use `npm ci` and the committed lockfile for deterministic installs.
 - GitHub Pages requires a one-time repository setting: Settings → Pages → Source → GitHub Actions.
-- Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` as GitHub Actions repository variables for the preview build.
 - Add the final Pages URL and local development URL to the Supabase Auth redirect allow-list.
 
 **Release gate:** a clean build, navigation check, responsive review, no exposed secrets and no unresolved high-severity database issues.
@@ -111,4 +110,4 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 - The connected Auth project currently has no registered users, so role-based runtime testing is pending.
 - `main` contains the stable website foundation; the animation and final hardening candidate has not yet been merged.
 - GitHub Pages is not yet enabled and no public deployment has been made.
-- The Supabase Auth redirect allow-list and GitHub Actions repository variables still require configuration.
+- The Supabase Auth redirect allow-list still requires configuration.
