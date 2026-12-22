@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, BookOpen, Compass, Eye, Scale, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Compass, Eye, Scale, ShieldCheck } from 'lucide-react'
 import './HomeExperience.css'
 
 function CourtroomArtwork() {
