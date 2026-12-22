@@ -3,7 +3,7 @@ name: Clarion CI
 on:
   pull_request:
   push:
-    branches: [develop, main]
+    branches: [develop, main, feature/clarion-illustrated-motion-identity]
 
 permissions:
   contents: read

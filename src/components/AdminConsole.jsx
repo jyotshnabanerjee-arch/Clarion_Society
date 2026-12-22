@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ShieldCheck, MessageSquare, FileText, Gavel, FolderKanban, Bell, Mail, Flag, RefreshCw, Check, X, Plus, Eye, Clock3, Users, UserRound } from 'lucide-react'
 import './AdminConsole.css'
 const noop=()=>{}
@@ -6,7 +6,9 @@ const emptyData={forum:[],submissions:[],mootSubmissions:[],projects:[],applicat
 const tabs=[['overview','Overview',ShieldCheck],['forum','Forum',MessageSquare],['submissions','Submissions',FileText],['moot-submissions','Moot Court',Gavel],['projects','Projects',FolderKanban],['announcements','Announcements',Bell],['reports','Reports',Flag],['members','Member directory',Users],['inbox','Contact inbox',Mail]]
 export default function AdminConsole({supabase,user,profile,onNotice=noop}){
  const [tab,setTab]=useState('overview'),[data,setData]=useState({forum:[],submissions:[],mootSubmissions:[],projects:[],applications:[],announcements:[],reports:[],members:[],inbox:[]}),[loading,setLoading]=useState(false),[busy,setBusy]=useState(''),[showComposer,setShowComposer]=useState(false),[announcement,setAnnouncement]=useState({title:'',body:'',audience:'public'})
+ const requestGeneration=useRef(0)
  const refresh=useCallback(async()=>{
+  const generation=++requestGeneration.current
   if(!supabase||!user||!['founder','editor'].includes(profile?.role)){setData(emptyData);setLoading(false);return}
   setLoading(true)
   try{
@@ -22,6 +24,7 @@ export default function AdminConsole({supabase,user,profile,onNotice=noop}){
     profile?.role==='founder'?supabase.from('contact_messages').select('id,name,email,subject,message,created_at').order('created_at',{ascending:false}).limit(60):Promise.resolve({data:[],error:null})
    ]
    const results=await Promise.all(calls)
+   if(generation!==requestGeneration.current)return
    const keys=['forum','submissions','mootSubmissions','projects','applications','announcements','reports','members','inbox']
    const next={}
    results.forEach((result,index)=>{
@@ -30,12 +33,15 @@ export default function AdminConsole({supabase,user,profile,onNotice=noop}){
    })
    setData(next)
   }catch(error){
-   onNotice('The administration workspace could not load: '+(error?.message||'Unexpected error.'))
+   if(generation===requestGeneration.current)onNotice('The administration workspace could not load: '+(error?.message||'Unexpected error.'))
   }finally{
-   setLoading(false)
+   if(generation===requestGeneration.current)setLoading(false)
   }
  },[supabase,user,profile?.role,onNotice])
- useEffect(()=>{refresh()},[refresh])
+ useEffect(()=>{
+  refresh()
+  return ()=>{requestGeneration.current+=1}
+ },[refresh])
  async function update(table,id,values,label){
   setBusy(id)
   try{
