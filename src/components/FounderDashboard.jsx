@@ -13,8 +13,14 @@ const sections = [
   ['practice-lab', 'The Practice Lab'],
 ]
 
+const isSourceReviewDue = item => {
+  const checked = item.last_checked_at ? new Date(item.last_checked_at).getTime() : NaN
+  return !Number.isFinite(checked) || Date.now() - checked > 90 * 24 * 60 * 60 * 1000
+}
+
 export default function FounderDashboard({ supabase, user, profile }) {
   const [articles, setArticles] = useState([])
+  const [articleRevisions, setArticleRevisions] = useState([])
   const [submissions, setSubmissions] = useState([])
   const [approvals, setApprovals] = useState([])
   const [mootCases, setMootCases] = useState([])
@@ -39,14 +45,14 @@ export default function FounderDashboard({ supabase, user, profile }) {
   const loadDashboard = useCallback(async () => {
     const generation = ++requestGeneration.current
     if (!supabase || !user) {
-      setArticles([]); setSubmissions([]); setApprovals([]); setMootCases([])
+      setArticles([]); setArticleRevisions([]); setSubmissions([]); setApprovals([]); setMootCases([])
       setMootApprovals([]); setLibraryResources([]); setLibraryApprovals([])
       setLoading(false)
       return
     }
     setLoading(true)
     try {
-      const [articleResult, submissionResult, approvalResult, mootResult, mootApprovalResult, libraryResult, libraryApprovalResult] = await Promise.all([
+      const [articleResult, submissionResult, approvalResult, mootResult, mootApprovalResult, libraryResult, libraryApprovalResult, revisionResult] = await Promise.all([
         supabase.from('articles').select('id,title,slug,summary,body,sources,jurisdiction,last_checked_at,section,status,content_version,published_at,created_at').order('updated_at', { ascending: false }),
         supabase.from('submissions').select('id,title,abstract,content,section,status,reviewer_notes,created_at,author_id').order('created_at', { ascending: false }),
         supabase.from('publication_approvals').select('id,article_id,founder_id,article_version,decision,note,created_at'),
@@ -54,11 +60,13 @@ export default function FounderDashboard({ supabase, user, profile }) {
         supabase.from('moot_case_approvals').select('id,moot_case_id,founder_id,case_version,decision,note,created_at'),
         supabase.from('library_resources').select('id,title,description,category,resource_type,jurisdiction,file_name,file_size,storage_path,status,content_version,published_at,created_at,created_by').order('created_at', { ascending: false }),
         supabase.from('library_resource_approvals').select('id,resource_id,founder_id,resource_version,decision,file_reviewed,note,created_at'),
+        supabase.from('article_revisions').select('id,article_id,content_version,title,slug,summary,body,sources,jurisdiction,last_checked_at,section,status,published_at,edited_by,created_at').order('created_at', { ascending: false }),
       ])
       if (generation !== requestGeneration.current) return
-      const error = articleResult.error || submissionResult.error || approvalResult.error || mootResult.error || mootApprovalResult.error || libraryResult.error || libraryApprovalResult.error
+      const error = articleResult.error || submissionResult.error || approvalResult.error || mootResult.error || mootApprovalResult.error || libraryResult.error || libraryApprovalResult.error || revisionResult.error
       if (error) throw error
       setArticles(articleResult.data || [])
+      setArticleRevisions(revisionResult.data || [])
       setSubmissions(submissionResult.data || [])
       setApprovals(approvalResult.data || [])
       setMootCases(mootResult.data || [])
@@ -82,9 +90,35 @@ export default function FounderDashboard({ supabase, user, profile }) {
   }
 
   const currentApprovals = (article) => approvals.filter(item => item.article_id === article.id && item.article_version === article.content_version)
+  const currentArticleRevisions = (article) => articleRevisions.filter(item => item.article_id === article.id)
   const approvedCount = (article) => currentApprovals(article).filter(item => item.decision === 'approve').length
   const pendingArticles = articles.filter(article => article.status === 'in_review' || article.status === 'draft')
   const pendingSubmissions = submissions.filter(item => ['submitted', 'under_review'].includes(item.status))
+  const reviewDueItems = [...articles.filter(item => item.status === 'published' && isSourceReviewDue(item)), ...mootCases.filter(item => item.status === 'published' && isSourceReviewDue(item))]
+
+  async function restoreArticleRevision(article, revision) {
+    if (!window.confirm(`Restore version ${revision.content_version} as a new current version? The current content will be preserved in history and all publication approvals will need to be recorded again.`)) return
+    setBusyId(article.id)
+    try {
+      const { error } = await supabase.from('articles').update({
+        title: revision.title,
+        slug: revision.slug,
+        summary: revision.summary,
+        body: revision.body,
+        sources: revision.sources,
+        jurisdiction: revision.jurisdiction,
+        last_checked_at: revision.last_checked_at,
+        section: revision.section,
+      }).eq('id', article.id)
+      if (error) throw error
+      setMessage('Previous content restored as a new version. The approval process has restarted.')
+      await loadDashboard()
+    } catch (error) {
+      setMessage(error?.message || 'The previous version could not be restored.')
+    } finally {
+      setBusyId('')
+    }
+  }
 
   async function recordDecision(article, decision) {
     setBusyId(article.id)
@@ -359,6 +393,7 @@ export default function FounderDashboard({ supabase, user, profile }) {
       <button className="fd-refresh" onClick={loadDashboard} disabled={loading}><RefreshCw size={15}/> Refresh</button>
     </div>
     <div className="fd-rule"><ShieldCheck size={17}/> Three-founder publication rule: every article, Moot Court exercise and Library resource requires approval from all three founders for its current version.</div>
+    {reviewDueItems.length > 0 && <details className="fd-review-reminder"><summary>{reviewDueItems.length} published resource{reviewDueItems.length===1?'':'s'} due for a source re-check</summary><p>Default reminder interval: 90 days. This is an editorial reminder, not a statement that a source has become invalid.</p><ul>{reviewDueItems.map(item => <li key={item.id}><strong>{item.title}</strong><span>{item.last_checked_at ? `Last checked ${item.last_checked_at}` : 'No source-check date recorded'}</span></li>)}</ul></details>}
     <div className="fd-stats" data-reveal>
       <div><span>IN REVIEW</span><strong>{pendingArticles.length}</strong></div>
       <div><span>NEW SUBMISSIONS</span><strong>{pendingSubmissions.length}</strong></div>
@@ -395,6 +430,13 @@ export default function FounderDashboard({ supabase, user, profile }) {
             <div className="fd-article-head"><div><span className="fd-tag">{article.section.replaceAll('-', ' ')}</span><h2>{article.title}</h2><p>Version {article.content_version} · {article.status.replace('_',' ')} · {article.jurisdiction} · sources checked {article.last_checked_at || 'not recorded'}</p></div><span className="fd-votes">{votes.filter(v => v.decision === 'approve').length}/3 approvals</span></div>
             <p className="fd-summary">{article.summary}</p>
             <div className="fd-actions-inline"><button type="button" onClick={() => openArticleEditor(article)}>Edit article</button></div>
+            <details className="fd-history"><summary>Version history ({currentArticleRevisions(article).length})</summary>
+              {currentArticleRevisions(article).length ? currentArticleRevisions(article).map(revision => <details className="fd-history-version" key={revision.id}>
+                <summary>Version {revision.content_version} · {new Date(revision.created_at).toLocaleDateString()} · {revision.status.replace('_',' ')}</summary>
+                <h3>{revision.title}</h3><p>{revision.summary}</p><div className="fd-history-body">{revision.body}</div>
+                <button type="button" disabled={busyId===article.id} onClick={() => restoreArticleRevision(article,revision)}>Restore as a new version</button>
+              </details>) : <p>No previous versions have been recorded yet.</p>}
+            </details>
             {!!article.sources?.length && <div className="fd-source-links"><span>VERIFIABLE SOURCES</span>{article.sources.map((source,index)=>{const url=typeof source==='string'?source:source?.url;return /^https?:\/\//i.test(url||'')?<a key={index} href={url} target="_blank" rel="noopener noreferrer">Source {index+1}</a>:null})}</div>}
             <div className="fd-vote-list">{[0,1,2].map((index) => {
               const vote = votes[index]
