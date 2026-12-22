@@ -64,7 +64,7 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 - Keep Journal, Case Files, World Affairs, Juris Guide, Know Your Rights, Case Drops and Moot Court empty until content is prepared.
 - Existing article and Moot Court composers capture source metadata, jurisdiction and source-check dates; the Library has a direct upload workflow.
 - Case Drops and Practice Lab resources now use the same source-aware article composer and three-founder publication gate; the database section constraint migration must be applied before release.
-- The release candidate adds private article revision snapshots with restore-as-new-version controls and a 90-day source-review reminder for published articles and Moot Court exercises. Equivalent snapshots for Moot Court and Library files remain a future improvement; the new migrations must be applied before release.
+- The release candidate adds private article revision snapshots with restore-as-new-version controls and a 90-day source-review reminder for published articles and Moot Court exercises. Equivalent snapshots for Moot Court and Library files remain a future improvement; the three new migrations are applied and their local filenames match the remote migration history.
 - AI-assisted drafting is deferred until a safe, no-cost and private implementation is available; it must never publish automatically.
 - Require human source verification and the founder publication gate for public articles.
 
