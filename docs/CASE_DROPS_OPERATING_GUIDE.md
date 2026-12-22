@@ -48,3 +48,11 @@ The three-founder publication approval rule remains separate from the educationa
 
 ## Feedback format
 Feedback should identify strengths, one or two priority improvements, source gaps and a suggested next skill to practise. It should not make promises about admissions, employment or professional outcomes.
+
+## Website publishing workflow
+
+- Founders create Case Drops through the Founder Dashboard article composer and choose the **Case Drops** section.
+- Each brief should include the case-pack elements above in its body, plus a jurisdiction, source links and last-checked date.
+- The brief remains in review until all three founders approve the exact current version.
+- Editing a published brief creates a new version and restarts the approval process.
+- Members can submit related work through the Case Drops page; submissions enter the editorial queue and are not automatically published.
