@@ -7,7 +7,7 @@ Clarion is being built as a carefully governed educational platform for legal re
 
 ## Current project status
 
-The complete Clarion Foundation 1.0 codebase has been integrated into `main`. This visual refresh is being developed separately on a feature branch. Repository integration does not imply public deployment.
+The complete Clarion Foundation 1.0 and the reviewed visual-identity/launch-hardening release are integrated into `main`. The public GitHub Pages review site is live at [Clarion Legal Society](https://jyotshnabanerjee-arch.github.io/Clarion_Society/). `develop` has been synchronised with `main`. The site is a public review build; content and founder accounts have not been seeded.
 
 Current feature work includes:
 - Responsive React/Vite site and grouped navigation.
@@ -24,7 +24,7 @@ Content areas intentionally remain empty until the founders upload or approve ma
 ## Build and run locally
 
 1. Install Node.js 22 or a current supported LTS release.
-2. Clone the repository and check out the active feature branch.
+2. Clone the repository and use `main` as the stable baseline; create feature branches and submit pull requests for changes.
 3. Install dependencies: `npm install`.
 4. Copy `.env.example` to `.env.local`.
 5. Add the Supabase project URL and publishable key to `.env.local`.
@@ -111,7 +111,7 @@ The publishable key is designed for browser use and is already included in the p
 - `develop`: intended integration branch.
 - `feature/*`: focused implementation branches.
 
-The current feature set was developed across stacked pull requests. The branch audit found two race-condition fixes that had been merged only into intermediate branches; they have been carried into the release candidate rather than merging stale branches. The release candidate also adds password recovery, modal focus handling, Case Drops and Practice Lab publishing, article revision history, source-review reminders and the Library manual-review gate. Do not merge to `main` or deploy until CI, the database migrations, Pages configuration, Auth redirects and role-based browser checks are complete.
+The branch audit found two race-condition fixes that existed only in intermediate branches; both were carried into the reviewed release. Stale duplicate branches and the unapproved future-app proposal were not merged. The release adds password recovery, modal focus handling, Case Drops and Practice Lab publishing, article revision history, source-review reminders and the Library manual-review gate. CI and Pages deployment pass. Remaining launch work is Auth redirect configuration, founder onboarding, branch protection and real-account browser testing.
 
 ## Priority roadmap
 
