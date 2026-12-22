@@ -7,7 +7,7 @@ Clarion is being built as a carefully governed educational platform for legal re
 
 ## Current project status
 
-The complete Clarion Foundation 1.0 and the reviewed visual-identity/launch-hardening release are integrated into `main`. The public GitHub Pages review site is live at [Clarion Legal Society](https://jyotshnabanerjee-arch.github.io/Clarion_Society/). `develop` has been synchronised with `main`. The site is a public review build; content and founder accounts have not been seeded.
+The complete Clarion Foundation 1.0 and the reviewed visual-identity/launch-hardening release are integrated into `main`. The public GitHub Pages review site is live at [Clarion Legal Society](https://jyotshnabanerjee-arch.github.io/Clarion_Society/). `develop` is synchronised with `main`. The site is a public review build; content and founder accounts have not been seeded.
 
 Current feature work includes:
 - Responsive React/Vite site and grouped navigation.
