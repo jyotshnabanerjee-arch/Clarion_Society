@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Compass, Eye, Scale, ShieldCheck } from 'lucide-react'
 import './HomeExperience.css'
 
@@ -47,6 +47,7 @@ function JusticeArtwork() {
 function HomeIntro() {
   const [scene, setScene] = useState(0)
   const [visible, setVisible] = useState(true)
+  const skipRef = useRef(null)
 
   useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
@@ -60,6 +61,13 @@ function HomeIntro() {
     return () => timers.forEach(window.clearTimeout)
   }, [])
 
+  useEffect(() => {
+    skipRef.current?.focus()
+    const closeOnEscape = event => { if (event.key === 'Escape') setVisible(false) }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [])
+
   if (!visible) return null
   return <div className={`clarion-intro clarion-intro--scene-${scene}`} role="dialog" aria-modal="true" aria-label="Clarion Legal Society introduction">
     <div className="intro-grain" aria-hidden="true"/>
@@ -67,7 +75,7 @@ function HomeIntro() {
     <div className="intro-scene intro-scene--justice"><JusticeArtwork/><div className="intro-scene-copy"><span>JUSTICE · BALANCE · INTEGRITY</span><h2>Guided by<br/><em>principle.</em></h2></div></div>
     <div className="intro-scene intro-scene--identity"><div className="intro-identity-mark"><Scale size={38} strokeWidth={1}/></div><span className="intro-identity-kicker">A STUDENT-LED LEGAL RESEARCH & AWARENESS ORGANISATION</span><h1>CLARION</h1><p>LEGAL SOCIETY</p><div className="intro-identity-rule"/><strong>Clarity in thought. Integrity in justice.</strong></div>
     <div className="intro-progress" aria-hidden="true"><span className={scene>=0?'active':''}/><span className={scene>=1?'active':''}/><span className={scene>=2?'active':''}/></div>
-    <button className="intro-skip" onClick={()=>setVisible(false)}>Skip introduction <ArrowRight size={15}/></button>
+    <button ref={skipRef} className="intro-skip" onClick={()=>setVisible(false)}>Skip introduction <ArrowRight size={15}/></button>
   </div>
 }
 
@@ -87,10 +95,10 @@ function DashboardCards({ onNavigate }) {
         const Icon=card.icon
         const isFlipped=flipped===card.id
         return <article className={`clarion-card-shell clarion-card-shell--${card.id}`} key={card.id} style={{'--card-index':index}}>
-          <button className={`clarion-card ${isFlipped?'is-flipped':''}`} aria-expanded={isFlipped} onClick={()=>card.page?onNavigate(card.page):setFlipped(isFlipped?'':card.id)}>
+          <button className={`clarion-card ${isFlipped?'is-flipped':''}`} aria-expanded={isFlipped} onClick={()=>{if(isFlipped&&card.page)onNavigate(card.page);else setFlipped(isFlipped?'':card.id)}}>
             <span className="clarion-card-inner">
-              <span className="clarion-card-face clarion-card-front"><span className="clarion-card-meta"><span>{card.label}</span><span>{card.number}</span></span><Icon size={30} strokeWidth={1.4}/><strong>{card.title}</strong><span className="clarion-card-copy">{card.front}</span><span className="clarion-card-action">{card.page?'Explore section':'Reveal more'} <ArrowRight size={14}/></span></span>
-              <span className="clarion-card-face clarion-card-back"><span className="clarion-card-meta"><span>{card.label}</span><span>{card.number}</span></span><strong>{card.title}</strong><span className="clarion-card-copy">{card.back}</span><span className="clarion-card-action">Close <ArrowRight size={14}/></span></span>
+              <span className="clarion-card-face clarion-card-front"><span className="clarion-card-meta"><span>{card.label}</span><span>{card.number}</span></span><Icon size={30} strokeWidth={1.4}/><strong>{card.title}</strong><span className="clarion-card-copy">{card.front}</span><span className="clarion-card-action">Reveal more <ArrowRight size={14}/></span></span>
+              <span className="clarion-card-face clarion-card-back"><span className="clarion-card-meta"><span>{card.label}</span><span>{card.number}</span></span><strong>{card.title}</strong><span className="clarion-card-copy">{card.back}</span><span className="clarion-card-action">{card.page?'Explore section':'Close'} <ArrowRight size={14}/></span></span>
             </span>
           </button>
         </article>
