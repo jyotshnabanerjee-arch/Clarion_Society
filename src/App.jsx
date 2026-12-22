@@ -63,6 +63,7 @@ function App() {
   const [authMode,setAuthMode] = useState('signin')
   const [authFeedback,setAuthFeedback] = useState('')
   const authPreviousFocus = useRef(null)
+  const articlePreviousFocus = useRef(null)
   const [authEmail,setAuthEmail] = useState('')
   const [authPassword,setAuthPassword] = useState('')
   const [displayName,setDisplayName] = useState('')
@@ -149,11 +150,31 @@ function App() {
   }, [authOpen, authMode])
 
   useEffect(() => {
-    if (!selectedArticle) return
-    const closeOnEscape = event => { if (event.key === 'Escape') setSelectedArticle(null) }
-    window.addEventListener('keydown', closeOnEscape)
-    document.querySelector('.article-reader-close')?.focus()
-    return () => window.removeEventListener('keydown', closeOnEscape)
+    if (!selectedArticle) {
+      articlePreviousFocus.current?.focus?.()
+      articlePreviousFocus.current = null
+      return
+    }
+    articlePreviousFocus.current = document.activeElement
+    const dialog = document.querySelector('.article-reader')
+    const focusable = () => [...(dialog?.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])') || [])]
+    focusable()[0]?.focus()
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = event => {
+      if (event.key === 'Escape') { setSelectedArticle(null); return }
+      if (event.key !== 'Tab') return
+      const items = focusable()
+      if (!items.length) { event.preventDefault(); dialog?.focus(); return }
+      const first = items[0], last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+    }
   }, [selectedArticle])
 
   useEffect(() => {
