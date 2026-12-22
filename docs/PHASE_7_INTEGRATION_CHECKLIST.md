@@ -32,7 +32,6 @@ This phase starts by reconnecting the existing database-backed pages to their in
 - Case Drops and Contributor Portfolios sync only when a member is signed in and explicitly saves. Unsigned drafts remain local; this is not yet a full automatic offline-sync queue.
 - The current preview should not be described as production-ready until build, RLS and end-to-end checks pass.
 - GitHub Pages must be enabled manually with Source set to GitHub Actions. The workflow cannot create the Pages site using the default `GITHUB_TOKEN`.
-- Add the Supabase URL and publishable key as GitHub Actions repository variables before the preview build; only the publishable key belongs in browser configuration.
 - Library uploads remain private until the current file version has three founder approvals and three manual file-review attestations. This does not replace antivirus scanning; do not upload untrusted files.
 
 ## Security boundaries
