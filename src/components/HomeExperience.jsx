@@ -29,15 +29,15 @@ function JusticeArtwork() {
     <defs><linearGradient id="justice-cloak" x2="1" y2="1"><stop stopColor="#839958"/><stop offset="1" stopColor="#105666"/></linearGradient></defs>
     <circle cx="300" cy="300" r="245" fill="#105666" opacity=".42"/>
     <circle cx="300" cy="300" r="205" fill="none" stroke="#839958" strokeOpacity=".55" strokeWidth="2"/>
-    <path d="M300 100V190M300 145L160 180M300 145L440 180" stroke="#F7F4D5" strokeWidth="7" strokeLinecap="round"/>
-    <path d="M160 180L125 285Q160 315 195 285Z M440 180L405 285Q440 315 475 285Z" fill="#D3968C" fillOpacity=".88" stroke="#F7F4D5" strokeWidth="3"/>
-    <path d="M110 180H490" stroke="#F7F4D5" strokeWidth="5" strokeLinecap="round"/>
+    <g className="justice-scale-beam"><path d="M300 100V190M300 145L160 180M300 145L440 180" stroke="#F7F4D5" strokeWidth="7" strokeLinecap="round"/><path d="M110 180H490" stroke="#F7F4D5" strokeWidth="5" strokeLinecap="round"/></g>
+    <g className="justice-scale-left"><path d="M160 180L125 285Q160 315 195 285Z" fill="#D3968C" fillOpacity=".88" stroke="#F7F4D5" strokeWidth="3"/></g>
+    <g className="justice-scale-right"><path d="M440 180L405 285Q440 315 475 285Z" fill="#D3968C" fillOpacity=".88" stroke="#F7F4D5" strokeWidth="3"/></g>
     <circle cx="300" cy="205" r="48" fill="#D3968C"/>
     <path d="M247 199Q300 125 353 199L340 223H260Z" fill="#0A3323"/>
     <path d="M254 207H346" stroke="#F7F4D5" strokeWidth="8" strokeLinecap="round"/>
-    <path d="M218 278Q300 245 382 278L430 520H170Z" fill="url(#justice-cloak)" stroke="#F7F4D5" strokeOpacity=".7" strokeWidth="3"/>
+    <path className="justice-cloak" d="M218 278Q300 245 382 278L430 520H170Z" fill="url(#justice-cloak)" stroke="#F7F4D5" strokeOpacity=".7" strokeWidth="3"/>
     <path d="M300 255V515M250 295L300 385L350 295" fill="none" stroke="#F7F4D5" strokeOpacity=".72" strokeWidth="4"/>
-    <path d="M190 350L130 470M410 350L470 470" stroke="#D3968C" strokeWidth="15" strokeLinecap="round"/>
+    <path className="justice-arms" d="M190 350L130 470M410 350L470 470" stroke="#D3968C" strokeWidth="15" strokeLinecap="round"/>
     <path d="M130 470L110 530M470 470L490 530" stroke="#F7F4D5" strokeWidth="5" strokeLinecap="round"/>
     <path d="M240 520H360L390 565H210Z" fill="#0A3323" stroke="#839958" strokeWidth="3"/>
     <path d="M180 575H420" stroke="#D3968C" strokeWidth="8" strokeLinecap="round"/>
@@ -46,27 +46,40 @@ function JusticeArtwork() {
 
 function HomeIntro() {
   const [scene, setScene] = useState(0)
-  const [visible, setVisible] = useState(true)
+  const [visible, setVisible] = useState(() => !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
   const skipRef = useRef(null)
 
   useEffect(() => {
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
-    const schedule = reduced
-      ? [[1, 1100], [2, 1100], ['close', 2300]]
-      : [[1, 3900], [2, 7600], ['close', 11200]]
+    if (!visible) return undefined
+    const schedule = [[1, 3900], [2, 7600], ['close', 11200]]
     const timers = schedule.map(([next, delay]) => window.setTimeout(() => {
       if (next === 'close') setVisible(false)
       else setScene(next)
     }, delay))
     return () => timers.forEach(window.clearTimeout)
-  }, [])
+  }, [visible])
 
   useEffect(() => {
+    if (!visible) return undefined
+    const previousFocus = document.activeElement
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     skipRef.current?.focus()
-    const closeOnEscape = event => { if (event.key === 'Escape') setVisible(false) }
-    window.addEventListener('keydown', closeOnEscape)
-    return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [])
+    const handleKeyDown = event => {
+      if (event.key === 'Escape') {
+        setVisible(false)
+      } else if (event.key === 'Tab') {
+        event.preventDefault()
+        skipRef.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = previousOverflow
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus()
+    }
+  }, [visible])
 
   if (!visible) return null
   return <div className={`clarion-intro clarion-intro--scene-${scene}`} role="dialog" aria-modal="true" aria-label="Clarion Legal Society introduction">
