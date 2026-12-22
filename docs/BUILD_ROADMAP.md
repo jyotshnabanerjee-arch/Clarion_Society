@@ -4,14 +4,15 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 ## Priority 0 — Establish a reliable release baseline
 
-**Status: in progress**
+**Status: release candidate under final review**
 
-- Complete the current stacked feature branch chain and review the combined diff.
-- Keep `main` stable; do not merge feature PRs until the dependency chain is understood.
+- The stable application foundation is already present in `main`; the illustrated homepage and final hardening changes remain in a separate release-candidate branch until reviewed.
+- Several older stacked branches contain duplicate or incomplete histories; integrate only verified missing changes, not entire stale branches.
 - Run unit tests, lint, production build and browser-level checks at desktop and mobile widths.
-- Commit the generated npm lockfile and use deterministic installs.
-- Configure the eventual GitHub Pages or other no-cost hosting target only after the release candidate is approved.
-- Confirm the Supabase Auth site URL and redirect allow-list once the final hosting URL is known.
+- Use `npm ci` and the committed lockfile for deterministic installs.
+- GitHub Pages requires a one-time repository setting: Settings → Pages → Source → GitHub Actions.
+- Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` as GitHub Actions repository variables for the preview build.
+- Add the final Pages URL and local development URL to the Supabase Auth redirect allow-list.
 
 **Release gate:** a clean build, navigation check, responsive review, no exposed secrets and no unresolved high-severity database issues.
 
@@ -22,7 +23,7 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 - Three founders create Auth accounts.
 - A trusted administrator verifies each account and assigns the founder role; no client-side role promotion.
 - Test founder dashboard access with three separate accounts.
-- Database transaction tests for approval, request-changes, approval-transfer protection, version invalidation and publish-blocking have passed.
+- Database transaction tests for article, Moot Court and Library approval, request-changes, approval-transfer protection, version invalidation and publish-blocking have passed.
 - Complete browser-level tests after the three founder accounts are onboarded.
 - Confirm that exactly three founder profiles exist before any article can be published.
 
@@ -43,13 +44,14 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 ## Priority 3 — Editorial publishing and Library
 
-**Status: publication gate and server-side format validation implemented; malware scanning remains**
+**Status: publication gate, server-side format validation and request-body limits implemented; manual file-review gate is in the release candidate; antivirus scanning remains unavailable**
 
 - Test article submission, required source links, jurisdiction/source-check metadata, immutable version increments and the three-founder gate.
 - Test Moot Court draft creation, source verification, three-founder approval and version invalidation.
 - Test Library upload, private draft access, three-founder approval, signed access, unpublish and deletion across different editor accounts.
-- Add antivirus/malware scanning or a documented quarantine process before files become public.
-- Direct client file writes are now blocked; the authenticated server function owns file creation and catalogue insertion.
+- The Library bucket is private and uploads start as drafts. The release candidate adds a per-founder manual review attestation for the exact file version before approval; this is a quarantine process, not antivirus scanning.
+- Direct client file writes are blocked; the authenticated server function owns file creation and catalogue insertion.
+- Contact and Library Edge Functions now enforce streaming request-size limits.
 - Add orphaned-file reconciliation for database/storage deletion failures.
 - Add automated tests for the file-upload function and three-founder approval transitions.
 - Add orphaned-file reconciliation for database/storage deletion failures.
@@ -58,19 +60,19 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 ## Priority 4 — Content authoring and editorial operations
 
-**Status: planned**
+**Status: partially implemented; remaining authoring workflows are planned**
 
 - Keep Journal, Case Files, World Affairs, Juris Guide, Know Your Rights, Case Drops and Moot Court empty until content is prepared.
-- Build an editor-friendly content composer with source metadata, jurisdiction, last-checked date, author/reviewer and revision history.
-- Add AI-assisted drafting as a private drafting aid, never as automatic publication.
+- Existing article and Moot Court composers capture source metadata, jurisdiction and source-check dates; the Library has a direct upload workflow.
+- Full immutable revision-history views, review/expiry reminders, Case Drops authoring and Practice Lab resource authoring are not yet complete.
+- AI-assisted drafting is deferred until a safe, no-cost and private implementation is available; it must never publish automatically.
 - Require human source verification and the founder publication gate for public articles.
-- Add content review/expiry reminders for time-sensitive guidance.
 
 **Release gate:** no AI-generated material is published without human review, source verification and required approvals.
 
 ## Priority 5 — Contact and abuse controls
 
-**Status: server-side contact controls implemented; notification delivery pending**
+**Status: server-side contact controls implemented and deployed; notification delivery pending**
 
 - Name and subject fields are present.
 - A server-side Edge Function validates submissions, uses a honeypot and limits each IP digest to three messages per hour.
@@ -82,10 +84,11 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 ## Priority 6 — Visual polish and accessibility
 
-**Status: first motion system added; iterative polish pending**
+**Status: motion system and key accessibility improvements added; final browser audit pending**
 
 - Tune page transitions and scroll reveals for a calm, editorial pace.
 - Keep hover motion subtle and consistent across cards, menus and controls.
+- The release candidate adds reduced-motion handling, focus management for the member and article dialogs, and keyboard-accessible navigation state.
 - Test keyboard focus, reduced motion, touch interactions and low-powered devices.
 - Check layout shifts and avoid animating large blocks in ways that distract from reading.
 - Ensure every animation has a reduced-motion fallback.
@@ -105,4 +108,6 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 - Supabase has the initial schema, Library, learning progress, community workspace, three-founder article and Moot Court gates, creator foreign-key indexes, article source-review validation and server-controlled versions applied.
 - Browser-facing database roles have had dangerous broad table privileges removed.
 - The connected Auth project currently has no registered users, so role-based runtime testing is pending.
-- No code has been merged to `main` and no public deployment has been made.
+- `main` contains the stable website foundation; the animation and final hardening candidate has not yet been merged.
+- GitHub Pages is not yet enabled and no public deployment has been made.
+- The Supabase Auth redirect allow-list and GitHub Actions repository variables still require configuration.
