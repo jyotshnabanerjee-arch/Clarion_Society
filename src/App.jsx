@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, BookOpen, Scale, Globe2, MessageCircle, GraduationCap, Search, Menu, X, ChevronRight, Feather, ShieldCheck, LogIn, LogOut, Send, FileText, Gavel, Mail, BriefcaseBusiness, ExternalLink } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { validateContactPayload } from './lib/validation.js'
@@ -61,6 +61,8 @@ function App() {
   const [profile,setProfile] = useState(null)
   const [authOpen,setAuthOpen] = useState(false)
   const [authMode,setAuthMode] = useState('signin')
+  const [authFeedback,setAuthFeedback] = useState('')
+  const authPreviousFocus = useRef(null)
   const [authEmail,setAuthEmail] = useState('')
   const [authPassword,setAuthPassword] = useState('')
   const [displayName,setDisplayName] = useState('')
@@ -83,9 +85,14 @@ function App() {
     if (!supabase) return
     let active = true
     let authEventReceived = false
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,session) => {
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((event,session) => {
       authEventReceived = true
       if (active) setUser(session?.user ?? null)
+      if (active && event === 'PASSWORD_RECOVERY') {
+        setAuthMode('update-password')
+        setAuthFeedback('')
+        setAuthOpen(true)
+      }
     })
     supabase.auth.getSession()
       .then(({data,error}) => {
@@ -112,6 +119,34 @@ function App() {
       .catch(() => { if (active) setProfile(null) })
     return () => { active = false }
   }, [user])
+
+  useEffect(() => {
+    if (!authOpen) {
+      authPreviousFocus.current?.focus?.()
+      authPreviousFocus.current = null
+      return
+    }
+    if (!authPreviousFocus.current) authPreviousFocus.current = document.activeElement
+    const dialog = document.querySelector('.auth-modal')
+    const focusable = () => [...(dialog?.querySelectorAll('button:not([disabled]),input:not([disabled]),a[href],select,textarea,[tabindex]:not([tabindex="-1"])') || [])]
+    focusable()[0]?.focus()
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = event => {
+      if (event.key === 'Escape') { setAuthOpen(false); return }
+      if (event.key !== 'Tab') return
+      const items = focusable()
+      if (!items.length) { event.preventDefault(); dialog?.focus(); return }
+      const first = items[0], last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [authOpen, authMode])
 
   useEffect(() => {
     if (!selectedArticle) return
@@ -208,20 +243,39 @@ function App() {
 
   async function authenticate(e) {
     e.preventDefault()
-    if (!supabase) { setNotice('Connect the Supabase environment variables to enable member accounts.'); return }
+    if (!supabase) { setAuthFeedback('Member services are not connected yet.'); return }
     setBusy(true)
-    setNotice('')
+    setAuthFeedback('')
+    const redirectTo = new URL(import.meta.env.BASE_URL, window.location.origin).toString()
     try {
-      const result = authMode === 'signup'
-        ? await supabase.auth.signUp({email:authEmail,password:authPassword,options:{data:{display_name:displayName || 'Clarion Member'},emailRedirectTo:new URL(import.meta.env.BASE_URL,window.location.origin).toString()}})
-        : await supabase.auth.signInWithPassword({email:authEmail,password:authPassword})
-      if (result.error) setNotice(result.error.message)
-      else {
-        setNotice(authMode==='signup'?'Account created. Check your email if confirmation is enabled.':'Welcome back.')
-        if(authMode==='signin') setAuthOpen(false)
+      if (authMode === 'reset') {
+        const { error } = await supabase.auth.resetPasswordForEmail(authEmail.trim().toLowerCase(), { redirectTo })
+        if (error) throw error
+        setAuthOpen(false)
+        setNotice('If the address is registered, a password reset link has been sent.')
+      } else if (authMode === 'update-password') {
+        const { error } = await supabase.auth.updateUser({ password: authPassword })
+        if (error) throw error
+        setAuthOpen(false)
+        setAuthPassword('')
+        setNotice('Your password has been updated.')
+      } else if (authMode === 'signup') {
+        const { error } = await supabase.auth.signUp({
+          email: authEmail.trim().toLowerCase(),
+          password: authPassword,
+          options: { data: { display_name: displayName.trim() || 'Clarion Member' }, emailRedirectTo: redirectTo }
+        })
+        if (error) throw error
+        setAuthFeedback('Account created. Check your email to confirm your address before signing in.')
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email: authEmail.trim().toLowerCase(), password: authPassword })
+        if (error) throw error
+        setAuthOpen(false)
+        setAuthPassword('')
+        setNotice('Welcome back.')
       }
     } catch (error) {
-      setNotice(error?.message || 'Authentication could not be completed. Please try again.')
+      setAuthFeedback(error?.message || 'Authentication could not be completed. Please try again.')
     } finally {
       setBusy(false)
     }
@@ -407,7 +461,7 @@ function App() {
       {notice && <div className="notice" role="status"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={15}/></button></div>}
     </main>
     <footer><div className="footer-main"><div className="footer-brand"><span className="brand-mark"><Scale size={22}/></span><div><b>CLARION</b><small>LEGAL SOCIETY</small></div></div><p>Clarity in thought. Integrity in justice.</p><div className="footer-links">{nav.slice(1,7).map(([label,id])=><button key={id} onClick={()=>go(id)}>{label}</button>)}</div></div><div className="footer-bottom"><span>© 2026 Clarion Legal Society</span><span>Educational initiative · Not a law firm or legal consultancy</span><span>{isSupabaseConfigured?'MEMBER SERVICES CONNECTED':'FOUNDATION PREVIEW'}</span></div></footer>
-    {authOpen && <div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><div className="auth-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setAuthOpen(false)}><X/></button><div className="eyebrow">CLARION MEMBERS</div><h2>{authMode==='signin'?'Welcome back.':'Join the conversation.'}</h2><p>Public reading is open to everyone. A member account is needed to submit work and participate.</p><form onSubmit={authenticate}>{authMode==='signup'&&<input value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Display name"/>}<input type="email" required value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="Email address"/><input type="password" required minLength="8" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="Password (at least 8 characters)"/><button className="primary-btn" disabled={busy}>{busy?'Please wait…':authMode==='signin'?'Sign in':'Create account'} <ArrowRight size={16}/></button></form><button className="switch-auth" onClick={()=>setAuthMode(authMode==='signin'?'signup':'signin')}>{authMode==='signin'?'New to Clarion? Create an account':'Already a member? Sign in'}</button>{!isSupabaseConfigured&&<small className="config-hint">Member services activate when the Supabase keys are added to the project environment.</small>}</div></div>}
+    {authOpen && <div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><div className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-description" tabIndex="-1" onClick={e=>e.stopPropagation()}><button className="modal-close" aria-label="Close sign-in dialog" onClick={()=>setAuthOpen(false)}><X/></button><div className="eyebrow">CLARION MEMBERS</div><h2 id="auth-title">{authMode==='signin'?'Welcome back.':authMode==='signup'?'Join the conversation.':authMode==='reset'?'Reset your password.':'Choose a new password.'}</h2><p id="auth-description">{authMode==='update-password'?'Choose a new password for your Clarion account.':authMode==='reset'?'Enter your email address and we will send a reset link if an account matches.':'Public reading is open to everyone. A member account is needed to submit work and participate.'}</p><form onSubmit={authenticate}>{authMode==='signup'&&<input aria-label="Display name" value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Display name"/>}{authMode!=='update-password'&&<input type="email" required aria-label="Email address" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="Email address"/>}{['signin','signup','update-password'].includes(authMode)&&<input type="password" required minLength="8" aria-label={authMode==='update-password'?'New password':'Password'} value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder={authMode==='update-password'?'New password (at least 8 characters)':'Password (at least 8 characters)'}/>}<button className="primary-btn" disabled={busy}>{busy?'Please wait…':authMode==='signin'?'Sign in':authMode==='signup'?'Create account':authMode==='reset'?'Send reset link':'Update password'} <ArrowRight size={16}/></button></form>{authFeedback&&<p className="auth-feedback" role="status">{authFeedback}</p>}{authMode==='signin'&&<button type="button" className="switch-auth" onClick={()=>{setAuthMode('reset');setAuthFeedback('')}}>Forgot password?</button>}{['signin','signup'].includes(authMode)?<button type="button" className="switch-auth" onClick={()=>{setAuthMode(authMode==='signin'?'signup':'signin');setAuthFeedback('')}}>{authMode==='signin'?'New to Clarion? Create an account':'Already a member? Sign in'}</button>:<button type="button" className="switch-auth" onClick={()=>{setAuthMode('signin');setAuthPassword('');setAuthFeedback('')}}>Back to sign in</button>}{!isSupabaseConfigured&&<small className="config-hint">Member services activate when the Supabase keys are added to the project environment.</small>}</div></div>}
   </div>
 }
 export default App
