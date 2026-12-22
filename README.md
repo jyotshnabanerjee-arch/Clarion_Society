@@ -103,7 +103,7 @@ Before the GitHub Pages workflow can deploy:
 2. Add the repository Actions variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 3. Add the Pages URL and local development URL to the Supabase Auth redirect allow-list.
 
-The publishable key is designed for browser use; never add a service-role or secret key to repository variables or a Vite build.
+The publishable key is designed for browser use and is already included in the public preview workflow; never add a service-role or secret key to repository variables or a Vite build.
 
 ## Branch workflow
 
