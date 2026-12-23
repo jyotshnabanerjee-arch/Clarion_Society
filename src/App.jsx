@@ -442,7 +442,7 @@ function App() {
         {user && <button className="member-btn profile-shortcut" onClick={()=>go('member-profile')}><Feather size={15}/> My profile</button>}
         {profile?.role === 'founder' && <button className="member-btn" onClick={()=>go('founder-dashboard')}><ShieldCheck size={15}/> Founder</button>}
         {['founder','editor'].includes(profile?.role) && <button className="member-btn admin-shortcut" onClick={()=>go('admin-console')}><ShieldCheck size={15}/> Admin</button>}
-        {user ? <button className="member-btn" onClick={signOut}><LogOut size={15}/> Sign out</button> : <button className="member-btn" onClick={()=>{setAuthMode('signup');setAuthFeedback('');setAuthOpen(true)}}><Feather size={15}/> Join Clarion</button><button className="member-btn" onClick={()=>{setAuthMode('signin');setAuthFeedback('');setAuthOpen(true)}}><LogIn size={15}/> Sign in</button>}
+        {user ? <button className="member-btn" onClick={signOut}><LogOut size={15}/> Sign out</button> : <><button className="member-btn" onClick={()=>{setAuthMode('signup');setAuthFeedback('');setAuthOpen(true)}}><Feather size={15}/> Join Clarion</button><button className="member-btn" onClick={()=>{setAuthMode('signin');setAuthFeedback('');setAuthOpen(true)}}><LogIn size={15}/> Sign in</button></>}
         <button className="mobile-menu" onClick={()=>setMobileOpen(!mobileOpen)} aria-label="Toggle menu" aria-expanded={mobileOpen} aria-controls="mobile-navigation">{mobileOpen?<X/>:<Menu/>}</button>
       </div>
     </header>
