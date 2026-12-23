@@ -30,7 +30,6 @@ These branches are obsolete, superseded, or point to work already present in `ma
 - `feature/phase-2-foundation`, `feature/phase-7-integration`, `feature/community-admin-suite`, `feature/launch-ready-core-motion`, `feature/offline-learning-hub`, `feature/practice-lab`, `feature/simulation-suite`, `feature/request-boundary-hardening` — large, divergent integration snapshots. Their commit histories are not comparable to main due to squash/integration history; do not delete solely from ahead/behind counts.
 - `feature/clarion-library`, `feature/admin-request-race-guards`, `feature/auth-session-race-guard` — shared integration snapshots; verify exact content before deletion.
 - `fix/clarion-pages-node24-actions` — not included in the deletion list pending confirmation of its exact merged PR/source.
-- `fix/founder-submission-review` — listed above as safe to delete because its changes were superseded in main.
 
 ## Manual deletion
 
