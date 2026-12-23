@@ -1,6 +1,6 @@
 .clarion-library{margin:34px 0 70px;color:var(--ink,#2D2C4A)}
 .library-intro{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:22px;padding:28px 30px;border:1px solid #92643E3d;background:linear-gradient(115deg,#D9C3A6cc,#D9C3A6f0);border-radius:18px}
-.library-intro-mark{width:54px;height:54px;border-radius:15px;display:grid;place-items:center;background:#2D2C4A;color:#B5BC4F}
+.library-intro-mark{width:54px;height:54px;border-radius:15px;display:grid;place-items:center;background:#2D2C4A;color:#D9C3A6}
 .library-kicker{display:block;font-size:10px;letter-spacing:.16em;font-weight:700;color:#92643E;text-transform:uppercase}
 .library-intro h2{font-family:Georgia,serif;font-weight:500;font-size:clamp(25px,3vw,34px);margin:5px 0 7px;color:#2D2C4A}
 .library-intro h2 em{color:#92643E;font-weight:400}
@@ -35,7 +35,7 @@
 .library-results-head>span{font-size:11px;color:#92643E}
 .library-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .library-card{border:1px solid #D9C3A6;border-radius:13px;background:#D9C3A6;padding:19px;min-width:0;transition:transform .2s,border-color .2s,box-shadow .2s}
-.library-card:hover{transform:translateY(-2px);border-color:#B5BC4F;box-shadow:0 10px 26px #2D2C4A0f}
+.library-card:hover{transform:translateY(-2px);border-color:#710927;box-shadow:0 10px 26px #2D2C4A0f}
 .library-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 .library-file-icon{width:38px;height:38px;border-radius:10px;background:#D9C3A6;color:#92643E;display:grid;place-items:center}
 .library-status{font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:5px 8px;border-radius:30px;background:#D9C3A6;color:#92643E}
@@ -58,7 +58,7 @@
 @media(max-width:600px){.library-intro{padding:20px;gap:14px}.library-intro-mark{width:44px;height:44px}.library-toolbar{align-items:stretch}.library-search{flex-basis:100%}.library-filter{flex:1}.library-filter select{min-width:0}.library-upload-trigger{flex:1}.library-grid{grid-template-columns:1fr}.library-form-grid{grid-template-columns:1fr}.library-form-grid label.wide{grid-column:auto}.library-form-actions{align-items:stretch;flex-direction:column}.library-file-field span{flex-direction:column;gap:3px}}
 
 .library-card{transition:transform .28s cubic-bezier(.2,.75,.25,1),border-color .28s ease,box-shadow .28s ease}
-.library-card:hover{transform:translateY(-4px);border-color:#B5BC4F;box-shadow:0 16px 32px #2D2C4A12}
+.library-card:hover{transform:translateY(-4px);border-color:#710927;box-shadow:0 16px 32px #2D2C4A12}
 .library-file-icon{transition:transform .25s ease,background .25s ease}
 .library-card:hover .library-file-icon{transform:translateY(-2px) rotate(-3deg);background:#D9C3A6}
 .library-upload-panel{animation:library-panel-in .28s ease both;transform-origin:top}
