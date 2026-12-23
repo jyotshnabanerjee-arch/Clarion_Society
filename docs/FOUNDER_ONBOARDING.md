@@ -16,11 +16,11 @@ The website uses the same base URL for email confirmation and password recovery 
 
 Each founder should create an account through the Clarion website using their own email address and complete email confirmation. Do not use signup metadata, a public form, or GitHub collaborator status to grant founder privileges.
 
-The connected Supabase project currently has no registered Auth users. No founder accounts are created by this repository.
+Current project status: three Auth users are registered and email-confirmed, and all three corresponding profiles currently have the founder role. No founder account is created by this repository; each founder registered independently through the website.
 
 ## 3. Promote exactly the three founder accounts
 
-After all three accounts exist, the project owner can run the following in Supabase SQL Editor. Replace the three example addresses with the exact email addresses used for the founder accounts. The block refuses to run unless it finds exactly three registered profiles.
+For a fresh setup or an approved founder replacement only, the project owner can run the following in Supabase SQL Editor. Replace the three example addresses with the exact email addresses used for the founder accounts. The block refuses to run unless it finds exactly three registered profiles. The current project already has its three founder roles assigned; do not rerun this block with the example addresses.
 
 ```sql
 DO $$

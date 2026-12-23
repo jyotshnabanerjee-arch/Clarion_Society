@@ -27,11 +27,11 @@ This phase reconnects the database-backed pages to their intended routes and ver
 
 ## Important blockers
 
-- The live project currently has no Auth users, so founder/member runtime tests are still outstanding.
-- Founder accounts must be promoted through a trusted administrative process. Signup metadata and GitHub collaborator status must never grant founder privileges.
+- The live project currently has three registered and email-confirmed Auth users, and all three profiles have the founder role. Complete separate browser sign-in and permission tests for each founder account.
+- The three founder roles are already assigned through the trusted database process. Future role changes must remain administrative; signup metadata and GitHub collaborator status must never grant founder privileges.
 - The Forum moderation queue, reports and submission review are available in the Administration workspace; project applications, announcements and the contact inbox are founder-only.
 - Case Drops and Contributor Portfolios sync only when a member is signed in and explicitly saves. Unsigned drafts remain local; this is not yet a full automatic offline-sync queue.
-- The public review deployment is live at `https://jyotshnabanerjee-arch.github.io/Clarion_Society/`. It is not production-ready until Auth onboarding and end-to-end role tests pass.
+- The public review deployment is live at `https://jyotshnabanerjee-arch.github.io/Clarion_Society/`. Before public content is uploaded, verify Auth redirect configuration and complete end-to-end role tests.
 - GitHub Pages is enabled and the `main` deployment workflow has completed successfully.
 - Library uploads remain private until the current file version has three founder approvals and three manual file-review attestations. This does not replace antivirus scanning; do not upload untrusted files.
 

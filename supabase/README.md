@@ -31,7 +31,7 @@ New accounts receive the `member` role. Promote the three founders only after th
 
 Public visitors can read published articles, visible discussions, opted-in public profiles, public announcements and published Library entries. Authenticated members can submit work and participate. New forum posts enter hidden moderation status. Community project proposals remain private until founders approve them.
 
-Article records in review or published must include at least one validated HTTP/HTTPS source, a jurisdiction and a source-check date. The publication trigger blocks publishing unless exactly three founder profiles exist and all three have approved the exact current article version. Moot Court exercises and Library resources have equivalent three-founder gates. Editing content or source metadata increments the relevant version and invalidates earlier approvals. Article author IDs, file ownership, storage paths, file metadata, version numbers and publication timestamps are server-controlled. The database owns the version number and publication timestamp; clients cannot reset them to reuse old approvals. No Auth users are registered yet, so this gate intentionally prevents publication until founder onboarding is complete.
+Article records in review or published must include at least one validated HTTP/HTTPS source, a jurisdiction and a source-check date. The publication trigger blocks publishing unless exactly three founder profiles exist and all three have approved the exact current article version. Moot Court exercises and Library resources have equivalent three-founder gates. Editing content or source metadata increments the relevant version and invalidates earlier approvals. Article author IDs, file ownership, storage paths, file metadata, version numbers and publication timestamps are server-controlled. The database owns the version number and publication timestamp; clients cannot reset them to reuse old approvals. Three Auth users are currently registered and email-confirmed; all three have founder-role profiles. The gate still requires all three founders to approve the exact current version before publication.
 
 ## Security and storage
 
@@ -50,8 +50,15 @@ The contact function intentionally has JWT verification disabled because it is a
 
 ## Applied migration history
 
-See `supabase/migrations/` for the versioned SQL files. The latest live versions include `20261221171427`, `20261221171500`, `20261221171506`, `20261221172053`, `20261221172407`, `20261221172603`, `20261221172736`, `20261221172815`, `20261221173001`, `20261221173033`, `20261221175407`, `20261221181015`, `20261221181228` and `20261221181325`.
+See `supabase/migrations/` for the versioned SQL files. The latest live versions include `20261221171427`, `20261221171500`, `20261221171506`, `20261221172053`, `20261221172407`, `20261221172603`, `20261221172736`, `20261221172815`, `20261221173001`, `20261221173033`, `20261221175407`, `20261221181015`, `20261221181228`, `20261221181325`, `20261222181025`, `20261222181030` and `20261222181035`.
 
 ## Environment
 
-Use `.env.example` as the template. Only the project URL and publishable key are intended for the Vite client. The Vite build is configured for the GitHub Pages project path `/Clarion_Society/`. Before enabling signups, set the Supabase Auth Site URL to `https://jyotshnabanerjee-arch.github.io/Clarion_Society/` and add that exact URL plus `http://localhost:5173/**` to the allowed redirect URLs. The connector used for this code audit does not expose the Auth URL-configuration settings, so this dashboard step remains manual.
+Use `.env.example` as the template. Only the project URL and publishable key are intended for the Vite client. The Vite build is configured for the GitHub Pages project path `/Clarion_Society/`. Verify the Supabase Auth Site URL is set to `https://jyotshnabanerjee-arch.github.io/Clarion_Society/` and confirm that exact URL plus `http://localhost:5173/**` are in the allowed redirect URLs. Sign-up and password recovery are already available in the website; the connector used for this audit cannot read or change the Auth URL-configuration settings, so this dashboard check remains manual. The organisation is on Supabase Free; leaked-password protection is reported disabled and requires a paid plan to enable. No upgrade is authorised or required for the current review build.
+
+
+## Current database advisor notes
+
+- All 18 public application tables currently have Row Level Security enabled.
+- Supabase reports two unindexed foreign keys on `public.article_revisions` (`author_id` and `edited_by`). This is a performance advisory, not a current correctness blocker; add covering indexes through a tracked migration before the revision table grows.
+- Unused-index advisories are expected on a new project with little production traffic. Do not remove those indexes solely because they are currently unused.
