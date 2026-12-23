@@ -3,7 +3,7 @@ name: Clarion CI
 on:
   pull_request:
   push:
-    branches: [develop, main, feature/clarion-illustrated-motion-identity, feature/clarion-new-palette-home-navigation]
+    branches: [develop, main, feature/clarion-illustrated-motion-identity, feature/clarion-new-palette-home-navigation, launch/clarion-palette-v4]
 
 permissions:
   contents: read
