@@ -38,3 +38,19 @@
 .fd-history-version p{font-size:10px;color:var(--muted)}
 .fd-history-body{max-height:240px;overflow:auto;white-space:pre-wrap;padding:12px;background:#D9C3A6;color:var(--ink);font-size:10px;line-height:1.7}
 .fd-history-version button{margin-top:10px;padding:8px 11px;border:1px solid #2D2C4A;background:transparent;color:#2D2C4A;font-size:10px;cursor:pointer}
+
+
+/* Submission review tools: readable full-text, notes and filtering. */
+.fd-submission-toolbar{display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(170px,.7fr) auto;gap:12px;align-items:end;margin:0 0 18px;padding:16px;background:var(--surface);border:1px solid var(--line)}
+.fd-submission-toolbar label,.fd-review-notes{display:grid;gap:7px;color:var(--ink);font-size:13px;font-weight:600}
+.fd-submission-toolbar input,.fd-submission-toolbar select,.fd-review-notes textarea{width:100%;min-width:0;padding:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;line-height:1.5}
+.fd-submission-toolbar>span{font-size:12px;color:var(--muted);text-align:right}
+.fd-submission-full{margin:12px 0;padding:13px 15px;border:1px solid var(--line);background:rgba(217,195,166,.35)}
+.fd-submission-full summary{cursor:pointer;color:var(--ink);font-size:13px;font-weight:700}
+.fd-submission-content{max-height:60vh;overflow:auto;margin-top:12px;padding:16px;border:1px solid var(--line);background:var(--paper);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.8}
+.fd-submission-tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.fd-submission-tools button{padding:9px 12px;border:1px solid var(--line);background:transparent;color:var(--navy);font-size:12px}
+.fd-review-notes textarea{min-height:100px;resize:vertical;font-weight:400}
+.fd-actions-inline{display:flex;flex-wrap:wrap;gap:8px}
+.fd-actions-inline button{min-height:42px}
+@media(max-width:700px){.fd-submission-toolbar{grid-template-columns:1fr}.fd-submission-toolbar>span{text-align:left}}
