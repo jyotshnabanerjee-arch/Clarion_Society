@@ -6,3 +6,5 @@
 .admin-sidebar button{transition:background .2s ease,color .2s ease,transform .2s ease}
 .admin-sidebar button:hover{transform:translateX(3px)}
 .admin-refresh:hover,.admin-create:hover{border-color:var(--gold);background:#F0D9E4}
+
+.admin-submission-full{margin:12px 0;padding:13px 15px;border:1px solid var(--line);background:rgba(191,207,222,.14)}.admin-submission-full summary{cursor:pointer;color:var(--ink);font-size:10px;font-weight:650}.admin-submission-full p{max-height:65vh;overflow:auto;margin-top:12px;padding:14px;background:rgba(255,248,230,.7);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;font-size:11px;color:var(--ink)}
