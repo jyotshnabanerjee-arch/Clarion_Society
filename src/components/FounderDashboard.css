@@ -17,7 +17,7 @@
 
 .fd-library-meta{font-size:10px;color:var(--muted);line-height:1.7}.fd-library-file{display:inline-flex;align-items:center;gap:8px;font-size:10px;color:#92643E}.fd-library-note{font-size:9px;color:var(--muted)}
 
-.fd-file-review{display:grid;gap:7px;margin:12px 0;padding:13px 15px;border:1px solid var(--line);background:rgba(240,217,228,.55)}
+.fd-file-review{display:grid;gap:7px;margin:12px 0;padding:13px 15px;border:1px solid var(--line);background:rgba(217,195,166,.55)}
 .fd-file-review label{display:flex;align-items:flex-start;gap:10px;font-size:11px;line-height:1.65;color:var(--ink);cursor:pointer}
 .fd-file-review input{flex:0 0 auto;margin-top:3px;accent-color:#92643E}
 .fd-file-review strong{display:block;margin-bottom:2px;color:var(--navy);font-size:10px;letter-spacing:.4px}
@@ -25,7 +25,7 @@
 .fd-file-review input:focus-visible{outline:2px solid #2D2C4A;outline-offset:3px}
 @media(max-width:640px){.fd-file-review{padding:11px}.fd-file-review label{font-size:10px}}
 
-.fd-review-reminder{margin:14px 0 20px;padding:13px 16px;border:1px solid var(--line);background:rgba(193,160,172,.13);color:var(--ink)}
+.fd-review-reminder{margin:14px 0 20px;padding:13px 16px;border:1px solid var(--line);background:rgba(217,195,166,.13);color:var(--ink)}
 .fd-review-reminder summary{color:var(--navy);font-size:11px;font-weight:700;cursor:pointer}
 .fd-review-reminder p,.fd-review-reminder li{font-size:10px;line-height:1.6;color:var(--muted)}
 .fd-review-reminder ul{display:grid;gap:6px;padding-left:18px}
@@ -33,7 +33,7 @@
 .fd-review-reminder li span{display:block}
 .fd-history{margin:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0}
 .fd-history>summary,.fd-history-version>summary{color:#2D2C4A;font-size:10px;font-weight:700;cursor:pointer}
-.fd-history-version{margin:10px 0;padding:12px;border:1px solid var(--line);background:rgba(240,217,228,.45)}
+.fd-history-version{margin:10px 0;padding:12px;border:1px solid var(--line);background:rgba(217,195,166,.45)}
 .fd-history-version h3{margin:10px 0 5px;color:var(--navy);font:18px 'Playfair Display',serif}
 .fd-history-version p{font-size:10px;color:var(--muted)}
 .fd-history-body{max-height:240px;overflow:auto;white-space:pre-wrap;padding:12px;background:#D9C3A6;color:var(--ink);font-size:10px;line-height:1.7}
