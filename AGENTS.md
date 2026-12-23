@@ -1,10 +1,10 @@
 # Codex instructions — Clarion Legal Society
 
 ## Project intent
-Build a polished, accessible and trustworthy student-led legal education and research website. The brand uses exactly four colours: Deep Burgundy #710927, Warm Walnut #92643E, Champagne Cream #D9C3A6 and Midnight Indigo #2D2C4A. Use elegant serif display headings and clear sans-serif body text. Do not introduce additional colour families.
+Build a polished, accessible and trustworthy student-led legal education and research website. The brand uses six approved colours: Perfect Pear #F3EEB6, Avocado Cream #D4DB74, Green Jujube #9ABF17, Delltone #84BF93, Peppermint #AED9C5 and Sparkling Frost #DDECF1. Use a derived dark ink only for accessible text contrast. Use elegant serif display headings and clear sans-serif body text. Do not introduce additional colour families.
 
 ## Visual and motion direction
-- Use the four approved brand colours exclusively: #710927, #92643E, #D9C3A6 and #2D2C4A. Antique Gold and all previous palettes are retired.
+- Use the six approved brand colours: #F3EEB6, #D4DB74, #9ABF17, #84BF93, #AED9C5 and #DDECF1. Previous palettes are retired.
 - The homepage introduction plays on homepage entry: illustrated courtroom, animated illustrated Lady Justice, then Clarion identity. Include an immediate skip control and respect reduced-motion preferences.
 - The Mission/Vision/Identity/Values dashboard is the only area with elaborate layered 3D cards. Other interfaces use restrained transitions and micro-interactions.
 - Keep the design readable, responsive and performant. Use a single Sections navigation menu; the Clarion brand mark returns to Home. Avoid duplicate footer navigation. Maintain a minimum readable text size and prevent long content from overflowing or overlapping. Do not use unrelated purple, navy, gold or other accent palettes.
