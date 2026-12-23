@@ -6,3 +6,19 @@
 .admin-sidebar button{transition:background .2s ease,color .2s ease,transform .2s ease}
 .admin-sidebar button:hover{transform:translateX(3px)}
 .admin-refresh:hover,.admin-create:hover{border-color:var(--gold);background:#D9C3A6}
+
+
+/* Submission review tools: searchable queue and full written submissions. */
+.admin-submission-toolbar{display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(170px,.7fr) auto;gap:12px;align-items:end;margin:0 0 18px;padding:16px;background:var(--surface);border:1px solid var(--line)}
+.admin-submission-toolbar label,.admin-review-notes{display:grid;gap:7px;color:var(--ink);font-size:13px;font-weight:600}
+.admin-submission-toolbar input,.admin-submission-toolbar select,.admin-review-notes textarea{width:100%;min-width:0;padding:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;line-height:1.5}
+.admin-submission-toolbar>span{font-size:12px;color:var(--muted);text-align:right}
+.admin-submission-full{margin:12px 0;padding:13px 15px;border:1px solid var(--line);background:rgba(217,195,166,.35)}
+.admin-submission-full summary{cursor:pointer;color:var(--ink);font-size:13px;font-weight:700}
+.admin-submission-full p{max-height:60vh;overflow:auto;margin-top:12px;padding:16px;background:var(--paper);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:14px;color:var(--ink)}
+.admin-submission-tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.admin-submission-tools button{padding:9px 12px;border:1px solid var(--line);background:transparent;color:var(--navy);font-size:12px}
+.admin-review-notes textarea{min-height:100px;resize:vertical;font-weight:400}
+.admin-actions{display:flex;flex-wrap:wrap;gap:8px}
+.admin-actions button{min-height:42px}
+@media(max-width:700px){.admin-submission-toolbar{grid-template-columns:1fr}.admin-submission-toolbar>span{text-align:left}}
