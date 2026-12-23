@@ -13,7 +13,7 @@ Build a polished, accessible and trustworthy student-led legal education and res
 - Vite + React (JavaScript)
 - Supabase Auth and PostgreSQL
 - Lucide React icons
-- Plain CSS in `src/styles.css`
+- Plain CSS in `src/styles.css`, `src/clarion-theme.css` and focused component stylesheets
 
 ## Working rules
 1. Read this file and the relevant existing components before editing.
