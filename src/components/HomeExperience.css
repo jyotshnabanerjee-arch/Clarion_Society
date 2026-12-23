@@ -67,3 +67,8 @@
 @media(max-width:700px){.clarion-landscape-hero{height:calc(100svh - 103px);min-height:620px;max-height:780px}.landscape-copy{left:7%;top:44%;width:84vw}.landscape-copy h1{font-size:clamp(54px,15vw,78px)}.landscape-copy p{max-width:330px;font-size:12px}.landscape-shade{background:linear-gradient(90deg,rgba(22,19,31,.78),rgba(22,19,31,.28)),linear-gradient(0deg,rgba(22,19,31,.68),transparent 60%)}.landscape-bottom{left:7%;right:7%;bottom:20px;display:grid;gap:7px;font-size:7px}.landscape-bottom span:last-child{display:none}.landscape-controls{right:7%;bottom:78px}.landscape-scroll{left:7%;bottom:54px;transform:none}.landscape-index{top:22px;right:7%}.clarion-dashboard{padding:56px 7%}.clarion-dashboard-heading{display:block}.clarion-dashboard-heading>p{margin-top:13px}.clarion-dashboard-cards{grid-template-columns:1fr;gap:13px}.clarion-card-shell,.clarion-card,.clarion-card-inner{min-height:260px}}
 @media(prefers-reduced-motion:reduce){.landscape-scene,.landscape-art,.land-layer,.scene-waterfall,.scene-forest,.scene-deer,.scene-birds,.landscape-copy,.landscape-scroll,.clarion-card-shell,.clarion-card,.clarion-card-inner,.clarion-card-action svg{animation:none!important;transition:none!important}.landscape-art{transform:none!important}.clarion-card-shell{opacity:1}.clarion-card-shell:nth-child(n){transform:none}}
 @media(hover:none){.clarion-card:hover .clarion-card-action svg{transform:none}}
+
+/* Keep each environment visually distinct; only its own scene layers are shown. */
+.scene-waterfall,.scene-forest,.scene-deer{display:none}
+.landscape-art--waterfall .scene-waterfall,.landscape-art--waterfall .scene-forest,
+.landscape-art--biodiversity .scene-forest,.landscape-art--biodiversity .scene-deer{display:inline}
