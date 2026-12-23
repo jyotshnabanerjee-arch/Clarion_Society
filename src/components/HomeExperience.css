@@ -1,4 +1,4 @@
-:root{--clarion-black:#0B0B0B;--clarion-heather:#FFF8E6;--clarion-decant:#BFCFDE;--clarion-funkie:#2D120D;--clarion-moon:#940400}
+:root{--clarion-black:#2D2C4A;--clarion-heather:#D9C3A6;--clarion-decant:#B5BC4F;--clarion-funkie:#92643E;--clarion-moon:#710927}
 .clarion-landscape-hero{position:relative;isolation:isolate;min-height:min(780px,calc(100svh - 110px));height:clamp(610px,calc(100svh - 110px),850px);overflow:hidden;background:var(--clarion-black);color:var(--clarion-heather)}
 .landscape-scene{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity 1.35s ease,visibility 1.35s ease;overflow:hidden}
 .landscape-scene.is-active{opacity:1;visibility:visible}
