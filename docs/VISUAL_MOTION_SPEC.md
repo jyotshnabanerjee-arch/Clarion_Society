@@ -2,13 +2,15 @@
 
 ## Approved identity
 
-Use only these four colours:
-- Deep Burgundy: `#710927`
-- Warm Walnut: `#92643E`
-- Champagne Cream: `#D9C3A6`
-- Midnight Indigo: `#2D2C4A`
+Use the six approved colours:
+- Perfect Pear: `#F3EEB6`
+- Avocado Cream: `#D4DB74`
+- Green Jujube: `#9ABF17`
+- Delltone: `#84BF93`
+- Peppermint: `#AED9C5`
+- Sparkling Frost: `#DDECF1`
 
-Antique Gold and the previous five-colour palettes are retired. Use Playfair Display for expressive headings and DM Sans for interface and body text.
+A derived dark ink is reserved for accessible text contrast; it is not a seventh brand accent. Use Playfair Display for expressive headings and DM Sans for interface and body text.
 
 ## Homepage opening
 
@@ -26,7 +28,7 @@ The skip control is always available and keyboard accessible. The sequence does 
 - Waterfall scene: titled **Tranquility**, with flowing-water movement.
 - Underwater biodiversity: fish, coral, kelp and rising bubbles with restrained current movement.
 
-The environments use the same four-colour palette and remain readable behind all text and controls.
+The environments use the six-colour palette and remain readable behind all text and controls.
 
 ## Dashboard
 
@@ -45,7 +47,7 @@ This visual feature must not change Supabase schemas, RLS, authentication, found
 - [x] Add reusable homepage intro and dashboard components.
 - [x] Add courtroom and Lady Justice vector artwork.
 - [x] Add animated mountain, waterfall and underwater scenes.
-- [x] Add four-colour global theme layer and remove retired palette tokens.
+- [x] Add six-colour global theme layer and remove retired palette tokens.
 - [x] Simplify duplicate navigation and keep Home available through the Clarion brand mark.
 - [x] Add submission search, full-text review, private notes and copy tools.
 - [x] Add reduced-motion and responsive text-overflow safeguards.
