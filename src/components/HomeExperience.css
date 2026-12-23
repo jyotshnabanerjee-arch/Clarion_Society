@@ -69,9 +69,9 @@
 @media(hover:none){.clarion-card:hover .clarion-card-action svg{transform:none}}
 
 /* Keep each environment visually distinct; only its own scene layers are shown. */
-.scene-waterfall,.scene-forest,.scene-deer{display:none}
-.landscape-art--waterfall .scene-waterfall,.landscape-art--waterfall .scene-forest,
-.landscape-art--biodiversity .scene-forest,.landscape-art--biodiversity .scene-deer{display:inline}
+.scene-waterfall,.scene-forest,.scene-deer,.scene-birds,.scene-underwater{display:none}
+.landscape-art--waterfall .scene-waterfall,.landscape-art--waterfall .scene-forest{display:inline}
+.landscape-art--biodiversity .scene-underwater{display:inline}
 
 
 /* Cinematic, skippable courtroom and Lady Justice opening sequence. */
