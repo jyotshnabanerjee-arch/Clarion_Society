@@ -296,7 +296,11 @@ function App() {
         setNotice('Welcome back.')
       }
     } catch (error) {
-      setAuthFeedback(error?.message || 'Authentication could not be completed. Please try again.')
+      if (error?.code === 'over_email_send_rate_limit' || error?.status === 429) {
+        setAuthFeedback('Clarion registration emails are temporarily rate-limited. Please wait before trying again; repeated attempts will not send another email. We are working on a more reliable email sender.')
+      } else {
+        setAuthFeedback(error?.message || 'Authentication could not be completed. Please try again.')
+      }
     } finally {
       setBusy(false)
     }
@@ -432,7 +436,7 @@ function App() {
         {user && <button className="member-btn profile-shortcut" onClick={()=>go('member-profile')}><Feather size={15}/> My profile</button>}
         {profile?.role === 'founder' && <button className="member-btn" onClick={()=>go('founder-dashboard')}><ShieldCheck size={15}/> Founder</button>}
         {['founder','editor'].includes(profile?.role) && <button className="member-btn admin-shortcut" onClick={()=>go('admin-console')}><ShieldCheck size={15}/> Admin</button>}
-        {user ? <button className="member-btn" onClick={signOut}><LogOut size={15}/> Sign out</button> : <button className="member-btn" onClick={()=>{setAuthMode('signin');setAuthOpen(true)}}><LogIn size={15}/> Member sign in</button>}
+        {user ? <button className="member-btn" onClick={signOut}><LogOut size={15}/> Sign out</button> : <button className="member-btn" onClick={()=>{setAuthMode('signup');setAuthFeedback('');setAuthOpen(true)}}><Feather size={15}/> Join Clarion</button>}
         <button className="mobile-menu" onClick={()=>setMobileOpen(!mobileOpen)} aria-label="Toggle menu" aria-expanded={mobileOpen} aria-controls="mobile-navigation">{mobileOpen?<X/>:<Menu/>}</button>
       </div>
     </header>
