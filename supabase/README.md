@@ -5,6 +5,10 @@ Project ref: `lggfmfgjkbetjvmyajke`
 
 The live Supabase project contains the Clarion schema, private Library bucket, account-owned learning progress, community workspace and the three-founder publication gate. No sample Moot Court problem remains in the live database. The original seed migration is preserved as an immutable historical migration; a later cleanup migration removes its temporary record, so a complete fresh-install migration sequence also ends with an empty Moot Court catalogue.
 
+## Visual identity
+
+The current Clarion interface palette is Perfect Pear `#F3EEB6`, Avocado Cream `#D4DB74`, Green Jujube `#9ABF17`, Delltone `#84BF93`, Peppermint `#AED9C5` and Sparkling Frost `#DDECF1`. This is frontend-only and does not change database behaviour.
+
 ## Tables
 
 - `profiles` — member profiles and trusted roles

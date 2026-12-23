@@ -39,7 +39,7 @@ Never place a Supabase service-role or secret key in a Vite environment variable
 - Supabase Auth, PostgreSQL, Row Level Security and Storage
 - Lucide icons
 - CSS motion system with `prefers-reduced-motion` support
-- Four-colour illustrated visual identity and homepage motion experience
+- Six-colour illustrated visual identity and homepage motion experience
 
 ## Supabase project
 
