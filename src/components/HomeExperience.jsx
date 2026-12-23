@@ -5,7 +5,7 @@ import './HomeExperience.css'
 function CourtroomArtwork() {
   return <svg className="intro-artwork courtroom-artwork" viewBox="0 0 1100 650" role="img" aria-label="Illustrated classical courtroom with columns and a central judge's bench">
     <defs>
-      <linearGradient id="court-wall" x2="0" y2="1"><stop stopColor="#2D2C4A"/><stop offset="1" stopColor="#2D2C4A"/></linearGradient>
+      <linearGradient id="court-wall" x2="0" y2="1"><stop stopColor="#710927"/><stop offset="1" stopColor="#2D2C4A"/></linearGradient>
       <linearGradient id="court-light" x2="0" y2="1"><stop stopColor="#D9C3A6" stopOpacity=".42"/><stop offset="1" stopColor="#92643E" stopOpacity="0"/></linearGradient>
     </defs>
     <rect width="1100" height="650" fill="url(#court-wall)"/>
@@ -27,17 +27,17 @@ function CourtroomArtwork() {
 function JusticeArtwork() {
   return <svg className="intro-artwork justice-artwork" viewBox="0 0 600 650" role="img" aria-label="Illustration of Lady Justice holding balanced scales">
     <defs><linearGradient id="justice-cloak" x2="1" y2="1"><stop stopColor="#92643E"/><stop offset="1" stopColor="#2D2C4A"/></linearGradient></defs>
-    <circle cx="300" cy="300" r="245" fill="#2D2C4A" opacity=".42"/>
+    <circle cx="300" cy="300" r="245" fill="#710927" opacity=".22"/>
     <circle cx="300" cy="300" r="205" fill="none" stroke="#92643E" strokeOpacity=".55" strokeWidth="2"/>
     <g className="justice-scale-beam"><path d="M300 100V190M300 145L160 180M300 145L440 180" stroke="#D9C3A6" strokeWidth="7" strokeLinecap="round"/><path d="M110 180H490" stroke="#D9C3A6" strokeWidth="5" strokeLinecap="round"/></g>
-    <g className="justice-scale-left"><path d="M160 180L125 285Q160 315 195 285Z" fill="#710927" fillOpacity=".88" stroke="#D9C3A6" strokeWidth="3"/></g>
-    <g className="justice-scale-right"><path d="M440 180L405 285Q440 315 475 285Z" fill="#710927" fillOpacity=".88" stroke="#D9C3A6" strokeWidth="3"/></g>
-    <circle cx="300" cy="205" r="48" fill="#710927"/>
+    <g className="justice-scale-left"><path d="M160 180L125 285Q160 315 195 285Z" fill="#92643E" fillOpacity=".88" stroke="#D9C3A6" strokeWidth="3"/></g>
+    <g className="justice-scale-right"><path d="M440 180L405 285Q440 315 475 285Z" fill="#92643E" fillOpacity=".88" stroke="#D9C3A6" strokeWidth="3"/></g>
+    <circle cx="300" cy="205" r="48" fill="#92643E"/>
     <path d="M247 199Q300 125 353 199L340 223H260Z" fill="#2D2C4A"/>
     <path d="M254 207H346" stroke="#D9C3A6" strokeWidth="8" strokeLinecap="round"/>
     <path className="justice-cloak" d="M218 278Q300 245 382 278L430 520H170Z" fill="url(#justice-cloak)" stroke="#D9C3A6" strokeOpacity=".7" strokeWidth="3"/>
     <path d="M300 255V515M250 295L300 385L350 295" fill="none" stroke="#D9C3A6" strokeOpacity=".72" strokeWidth="4"/>
-    <path className="justice-arms" d="M190 350L130 470M410 350L470 470" stroke="#710927" strokeWidth="15" strokeLinecap="round"/>
+    <path className="justice-arms" d="M190 350L130 470M410 350L470 470" stroke="#92643E" strokeWidth="15" strokeLinecap="round"/>
     <path d="M130 470L110 530M470 470L490 530" stroke="#D9C3A6" strokeWidth="5" strokeLinecap="round"/>
     <path d="M240 520H360L390 565H210Z" fill="#2D2C4A" stroke="#92643E" strokeWidth="3"/>
     <path d="M180 575H420" stroke="#710927" strokeWidth="8" strokeLinecap="round"/>
