@@ -7,17 +7,17 @@ Clarion is being built as a carefully governed educational platform for legal re
 
 ## Current project status
 
-The complete Clarion Foundation 1.0 and the reviewed visual-identity/launch-hardening release are integrated into `main`. The public GitHub Pages review site is live at [Clarion Legal Society](https://jyotshnabanerjee-arch.github.io/Clarion_Society/). `develop` is synchronised with `main`. The site is a public review build; content and founder accounts have not been seeded.
+The Clarion Foundation 1.0 and launch-readiness release are integrated into `main`. The public GitHub Pages review site is live at [Clarion Legal Society](https://jyotshnabanerjee-arch.github.io/Clarion_Society/). The `develop` branch is currently divergent and must not be merged wholesale; use `main` as the baseline for new work. Three founder Auth accounts are registered and email-confirmed, and all three profiles have the founder role. Editorial content areas remain empty; no sample legal content is seeded.
 
 Current feature work includes:
-- Responsive React/Vite site and grouped navigation.
+- Responsive React/Vite site with a single Sections menu and home navigation through the Clarion brand mark.
 - Supabase Auth and member profile foundations.
 - Member submissions, moderated discussions and Moot Court submission workflows.
 - Founder dashboard with article editing and database-enforced unanimous three-founder publication gates for articles, Moot Court exercises and Library resources.
 - Community hub, opt-in member directory, project proposals, announcements and admin workspace.
 - Clarion Library with private document storage, server-side file-format checks and three-founder publication approval.
 - Practice Lab structure with founder-reviewed resource publishing, Case Drops authoring through the article composer and private contributor portfolio drafts.
-- Accessible page transitions, scroll reveals and reduced-motion fallbacks.
+- A skippable courtroom/Lady Justice opening, animated mountain, waterfall and underwater scenes, layered homepage cards, page transitions and reduced-motion support.
 
 Content areas intentionally remain empty until the founders upload or approve material. No sample judgments, case files, Moot Court problems, Case Drops or learning briefs are seeded in the current release path.
 
@@ -39,7 +39,7 @@ Never place a Supabase service-role or secret key in a Vite environment variable
 - Supabase Auth, PostgreSQL, Row Level Security and Storage
 - Lucide icons
 - CSS motion system with `prefers-reduced-motion` support
-- Five-colour illustrated visual identity and homepage motion experience
+- Four-colour illustrated visual identity and homepage motion experience
 
 ## Supabase project
 
@@ -93,7 +93,7 @@ The live project has recorded migrations through:
 
 Earlier applied migrations cover the initial schema, account bootstrap, forum moderation, Library storage and article/profile hardening. The migration files are versioned in `supabase/migrations/`.
 
-The publication gates require exactly three founder profiles and approval from all three for the exact current version of each article, Moot Court exercise and Library resource. **No Auth users are registered yet**, so the founders must create accounts and receive trusted founder roles before publication can be enabled. Never assign roles from signup metadata or a client-side control.
+The publication gates require exactly three founder profiles and approval from all three for the exact current version of each article, Moot Court exercise and Library resource. **Three Auth users are registered and email-confirmed, and all three profiles currently have the founder role.** Test each founder account in the browser before the first publication. Never assign roles from signup metadata or a client-side control.
 
 The Library bucket is private. Uploads pass through an authenticated Edge Function that verifies the caller and editor/founder role, checks the actual PDF, DOC, DOCX or TXT file signature, enforces a 20 MB file limit and applies a streaming request-body limit. Direct browser uploads and file updates are blocked; the server-only function writes the private file and draft metadata. The live Library gate requires each of the three founders to open and manually review the exact current file version before recording approval. This is a quarantine and editorial-review process, not antivirus scanning; do not describe files as malware-free or upload files from untrusted sources. See [docs/LIBRARY_FILE_SAFETY.md](docs/LIBRARY_FILE_SAFETY.md). Founder setup steps are documented in [docs/FOUNDER_ONBOARDING.md](docs/FOUNDER_ONBOARDING.md).
 
@@ -108,10 +108,10 @@ The remaining Auth setup is in Supabase → Authentication → URL Configuration
 ## Branch workflow
 
 - `main`: intended stable release branch.
-- `develop`: intended integration branch.
+- `develop`: intended integration branch, but currently divergent from `main`; do not merge it wholesale until reconciled. Base new feature branches on the latest `main`.
 - `feature/*`: focused implementation branches.
 
-The branch audit found two race-condition fixes that existed only in intermediate branches; both were carried into the reviewed release. Stale duplicate branches and the unapproved future-app proposal were not merged. The release adds password recovery, modal focus handling, Case Drops and Practice Lab publishing, article revision history, source-review reminders and the Library manual-review gate. CI and Pages deployment pass. Remaining launch work is Auth redirect configuration, founder onboarding, branch protection and real-account browser testing.
+The branch audit found two race-condition fixes that existed only in intermediate branches; both were carried into the reviewed release. Stale duplicate branches and the unapproved future-app proposal were not merged. The release adds password recovery, modal focus handling, Case Drops and Practice Lab publishing, article revision history, source-review reminders and the Library manual-review gate. CI and Pages deployment pass. Remaining launch work is verifying Auth redirect configuration, enabling `main` branch protection in GitHub settings, and completing real-account browser testing. Founder roles are provisioned.
 
 ## Priority roadmap
 
