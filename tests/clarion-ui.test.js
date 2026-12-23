@@ -23,6 +23,9 @@ test('the current interface no longer contains retired palette tokens', async ()
     assert.equal(source.toLowerCase().includes(retired.toLowerCase()), false, `retired palette token remains: ${retired}`)
   }
   assert.equal(source.includes('--gold'), false, 'legacy gold design token should not return')
+  for (const retiredRgb of ['191,207,222', '148,4,0', '255,248,230', '45,18,13', '11,11,11', '240,217,228', '193,160,172', '74,63,75', '128,108,121', '10,51,35', '247,244,213']) {
+    assert.equal(source.includes(retiredRgb), false, `retired RGB palette token remains: ${retiredRgb}`)
+  }
 })
 
 test('homepage opening is skippable, animated and reduced-motion aware', async () => {
