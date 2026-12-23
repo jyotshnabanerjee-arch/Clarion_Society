@@ -379,12 +379,14 @@ export default function FounderDashboard({ supabase, user, profile }) {
   async function updateSubmission(submission, status) {
     setBusyId(submission.id)
     try {
-      const { error } = await supabase.from('submissions').update({
+      const { data: updated, error } = await supabase.from('submissions').update({
         status,
-        reviewer_notes: notes[submission.id] || submission.reviewer_notes || null,
-      }).eq('id', submission.id)
+        reviewer_notes: notes[submission.id] ?? submission.reviewer_notes ?? null,
+        updated_at: new Date().toISOString(),
+      }).eq('id', submission.id).select('id,status').single()
       if (error) throw error
-      setMessage('Submission status updated.')
+      if (!updated || updated.status !== status) throw new Error('The database did not confirm the requested status change. Check founder permissions and refresh.')
+      setMessage(`Submission marked ${status.replace('_', ' ')}.`)
       await loadDashboard()
     } catch (error) {
       setMessage(error?.message || 'Submission status could not be updated.')
@@ -525,12 +527,16 @@ export default function FounderDashboard({ supabase, user, profile }) {
       </div>}
       {tab === 'submissions' && <div className="fd-list">
         {submissions.map(submission => <article className="fd-submission" data-reveal key={submission.id}>
-          <div><span className="fd-tag">{sections.find(([value]) => value === submission.section)?.[1] || submission.section}</span><h2>{submission.title}</h2><p>{submission.abstract || submission.content.slice(0,240)}</p><small>Received {new Date(submission.created_at).toLocaleDateString()} · {submission.status.replace('_',' ')}</small></div>
+          <div><span className="fd-tag">{sections.find(([value]) => value === submission.section)?.[1] || submission.section}</span><h2>{submission.title}</h2><p>{submission.abstract || 'No abstract supplied.'}</p><small>Received {new Date(submission.created_at).toLocaleDateString()} · <strong>{submission.status.replace('_',' ')}</strong></small></div>
+          <details className="fd-submission-full">
+            <summary>Read full written submission</summary>
+            <div className="fd-submission-content">{submission.content}</div>
+          </details>
           <textarea value={notes[submission.id] ?? submission.reviewer_notes ?? ''} onChange={e => setNotes(current => ({...current, [submission.id]:e.target.value}))} placeholder="Editorial feedback (optional)"/>
           <div className="fd-actions-inline">
-            <button disabled={busyId === submission.id} onClick={() => updateSubmission(submission,'under_review')}>Mark under review</button>
-            <button disabled={busyId === submission.id} onClick={() => updateSubmission(submission,'accepted')}>Accept</button>
-            <button disabled={busyId === submission.id} onClick={() => updateSubmission(submission,'rejected')}>Decline</button>
+            <button disabled={busyId === submission.id || submission.status === 'under_review'} onClick={() => updateSubmission(submission,'under_review')}>{busyId === submission.id ? 'Saving…' : 'Mark under review'}</button>
+            <button disabled={busyId === submission.id || submission.status === 'accepted'} onClick={() => updateSubmission(submission,'accepted')}>Accept</button>
+            <button disabled={busyId === submission.id || submission.status === 'rejected'} onClick={() => updateSubmission(submission,'rejected')}>Decline</button>
           </div>
         </article>)}
         {!submissions.length && <p className="fd-empty">No submissions have arrived yet.</p>}
