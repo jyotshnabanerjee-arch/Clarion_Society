@@ -12,7 +12,7 @@ import HomeExperience from './components/HomeExperience'
 
 const nav = [
   ['The Clarion Journal','journal'],['The Clarion Library','library'],['Case Files','case-files'],['World Affairs','world-affairs'],
-  ['Moot Court','moot-court'],['The Practice Lab','practice-lab'],['Discussion Forum','forum'],['Case Drops','case-drops'],
+  ['Moot Court','moot-court'],['The Practice Lab','practice-lab'],['Discussion Forum','forum'],['Community Projects','community'],['Case Drops','case-drops'],
   ['Contributor Portfolios','portfolios'],['The Juris Guide','juris-guide'],['Know Your Rights','rights'],['Our Organisation','organisation'],['Contact','contact']
 ]
 const sections = [
