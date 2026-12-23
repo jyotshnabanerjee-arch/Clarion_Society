@@ -40,5 +40,4 @@ body{font-size:16px;line-height:1.6}
 .topline,.landscape-bottom,.footer-bottom{font-size:11px!important}
 .intro-scene-copy span,.intro-identity-kicker{font-size:max(11px,1em)!important}
 
-.app-shell span[class]{font-size:max(11px,.85em)!important}
-.app-shell :is(.admin-quick-list span,.admin-stat-grid span,.fd-stats span,.fd-vote-list span,.admin-role){font-size:max(11px,.85em)!important}
+.app-shell :is(.admin-item-meta>span:first-child,.admin-quick-list span,.admin-stat-grid span,.fd-stats span,.fd-vote-list span,.admin-role){font-size:11px!important;line-height:1.4}
