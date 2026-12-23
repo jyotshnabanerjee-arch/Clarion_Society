@@ -64,3 +64,10 @@ test('founders and administrators can search, read and review complete submissio
   assert.match(founder, /\.select\('id,status'\)\.single\(\)/)
   assert.match(admin, /\.select\('id'\)\.single\(\)/)
 })
+
+test('only main can deploy the production GitHub Pages site', async () => {
+  const workflow = await read('../.github/workflows/animation-preview.yml')
+  assert.match(workflow, /branches:\s*\n\s*- main/)
+  assert.match(workflow, /if: github\.ref == 'refs\/heads\/main'/)
+  assert.doesNotMatch(workflow, /feature\/clarion-illustrated-motion-identity/)
+})
