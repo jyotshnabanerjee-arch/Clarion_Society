@@ -4,9 +4,9 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 ## Priority 0 — Establish a reliable release baseline
 
-**Status: public review deployment live; account onboarding and browser acceptance tests remain**
+**Status: public review deployment live; founder roles provisioned; Auth redirect verification and browser acceptance tests remain**
 
-- The illustrated homepage and launch-hardening release has been merged to `main`; `develop` is synchronised with the same application tree.
+- The illustrated homepage and launch-hardening release is on `main`; `develop` is currently divergent and must be reconciled before future integration. Use the latest `main` as the baseline for new work.
 - Several older stacked branches contain duplicate or incomplete histories; integrate only verified missing changes, not entire stale branches.
 - Run unit tests, lint, production build and browser-level checks at desktop and mobile widths.
 - Use `npm ci` and the committed lockfile for deterministic installs.
@@ -17,7 +17,7 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 ## Priority 1 — Founder onboarding and governance
 
-**Status: database gate applied and transaction-tested; account onboarding pending**
+**Status: database gate applied and transaction-tested; three founder accounts registered and confirmed; browser role tests pending**
 
 - Three founders create Auth accounts.
 - A trusted administrator verifies each account and assigns the founder role; no client-side role promotion.
@@ -107,7 +107,7 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 - Supabase has 25 recorded migrations, including the Library manual-review gate, Case Drops/Practice Lab publishing sections and private article revision history. All exposed application tables retain RLS.
 - Browser-facing database roles have had dangerous broad table privileges removed.
-- The connected Auth project currently has no registered users, so role-based runtime testing is pending.
-- The reviewed visual identity and launch-hardening release is merged into `main`; `develop` has been synchronised to the same application tree.
+- The connected Auth project currently has three email-confirmed users, and all three profiles have the founder role; role-based browser testing is still pending.
+- The reviewed four-colour visual identity and launch-hardening release is on `main`; `develop` is divergent and must be reconciled before use.
 - GitHub Pages deployment from `main` succeeded. The public review site is live; production readiness still depends on Auth onboarding and end-to-end checks.
 - The Supabase Auth redirect allow-list still requires configuration. Main branch protection is not enabled and should be configured by the repository owner.
