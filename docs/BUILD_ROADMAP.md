@@ -108,6 +108,6 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 - Supabase has 25 recorded migrations, including the Library manual-review gate, Case Drops/Practice Lab publishing sections and private article revision history. All exposed application tables retain RLS.
 - Browser-facing database roles have had dangerous broad table privileges removed.
 - The connected Auth project currently has three email-confirmed users, and all three profiles have the founder role; role-based browser testing is still pending.
-- The reviewed four-colour visual identity and launch-hardening release is on `main`; `develop` is divergent and must be reconciled before use.
+- The reviewed six-colour visual identity and launch-hardening release is on `main`; `develop` is divergent and must be reconciled before use.
 - GitHub Pages deployment from `main` succeeded. The public review site is live; production readiness still depends on Auth onboarding and end-to-end checks.
 - The Supabase Auth redirect allow-list still requires configuration. Main branch protection is not enabled and should be configured by the repository owner.
