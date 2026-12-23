@@ -88,7 +88,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .fd-source-links button{border:0;background:none;color:#806C79;font-size:10px;text-align:left;cursor:pointer}
 .fd-source-links button:hover{text-decoration:underline}
 
-.auth-feedback{margin:12px 0;padding:10px 12px;border-left:2px solid #C1A0AC;background:rgba(247,244,213,.7);color:var(--ink);font-size:11px;line-height:1.6}
+.auth-feedback{margin:12px 0;padding:10px 12px;border-left:2px solid #C1A0AC;background:rgba(240,217,228,.7);color:var(--ink);font-size:11px;line-height:1.6}
 .auth-modal :focus-visible,.article-reader :focus-visible{outline:2px solid #4A3F4B;outline-offset:3px}
 
 /* Always-visible route back to the homepage. */
