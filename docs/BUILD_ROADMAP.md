@@ -19,11 +19,11 @@ This roadmap prioritises a safe, coherent first release. It separates infrastruc
 
 **Status: database gate applied and transaction-tested; three founder accounts registered and confirmed; browser role tests pending**
 
-- Three founders create Auth accounts.
-- A trusted administrator verifies each account and assigns the founder role; no client-side role promotion.
+- Three Auth accounts are registered and email-confirmed, and all three profiles currently have the founder role.
+- Verify that each founder can sign in and reach the correct Founder Dashboard; never use client-side role promotion.
 - Test founder dashboard access with three separate accounts.
 - Database transaction tests for article, Moot Court and Library approval, request-changes, approval-transfer protection, version invalidation and publish-blocking have passed.
-- Complete browser-level tests after the three founder accounts are onboarded.
+- Complete browser-level tests with all three existing founder accounts.
 - Confirm that exactly three founder profiles exist before any article can be published.
 
 **Release gate:** all three founders can review and approve the same article, Moot Court or Library resource version; any content edit resets the approval requirement.
