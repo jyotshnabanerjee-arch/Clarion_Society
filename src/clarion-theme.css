@@ -9,3 +9,28 @@ body,.app-shell{background:#D9C3A6;color:#92643E}
 .primary-btn:hover,.oh-primary:hover,.fd-new-article button:hover,.fd-create-bar button:hover{background:#92643E;border-color:#92643E;color:#D9C3A6}
 .outline-btn,.member-btn,.article-read,.ss-secondary,.oh-quiet{border-color:#710927;color:#710927}
 .hero .eyebrow,.journal-band .eyebrow,.text-btn,.footer-main>p{color:#710927}
+
+
+/* Launch accessibility and responsive typography: readable at every viewport. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;font-size:16px}
+body{font-size:16px;line-height:1.6}
+.app-shell :is(p,li,label,input,textarea,select,button,summary,small){font-size:max(13px,1em)!important;line-height:1.6}
+.app-shell :is(h1,h2,h3,h4,h5,h6){line-height:1.2;overflow-wrap:anywhere}
+.app-shell :is(p,li,small,button,a,label,summary,span){overflow-wrap:anywhere}
+.app-shell :is(section,article,div,nav,aside,header,footer,form){min-width:0}
+.app-shell :is(input,textarea,select){max-width:100%;min-width:0}
+.app-shell button{white-space:normal}
+.header{gap:16px}
+.header-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;min-width:0}
+.desktop-nav{min-width:0}
+.nav-sections-menu .nav-menu{max-height:min(72vh,620px);overflow-y:auto}
+.nav-sections-menu .nav-menu button{min-height:42px}
+.mobile-nav{max-height:calc(100svh - 105px);overflow-y:auto}
+.mobile-nav-heading{display:block;padding:10px 0;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:1.6px}
+.mobile-nav button{min-height:44px;white-space:normal;text-align:left}
+.mobile-nav button.active{color:var(--navy);font-weight:700}
+.app-shell :is(.fd-heading,.fd-article-head,.fd-row,.admin-heading,.admin-section-title,.admin-item-meta,.fd-actions-inline,.admin-actions){min-width:0;flex-wrap:wrap}
+.app-shell :is(.fd-submission,.fd-article,.admin-list article,.admin-member-grid article,.feature-card,.guide-card,.moot-card,.contact-panel,.info-panel){min-width:0;overflow-wrap:anywhere}
+.app-shell :is(.fd-submission-content,.admin-submission-full p,.fd-history-body,.article-reader-body,.admin-moot-memorial){overflow-wrap:anywhere;word-break:normal}
+@media(max-width:850px){.header{height:auto;min-height:72px;padding-top:12px;padding-bottom:12px}.header-actions{gap:6px}.desktop-nav{display:none}}
+@media(max-width:600px){.header{align-items:center}.brand small{letter-spacing:1.5px}.header-actions{flex:1}.member-btn{min-height:40px}.page-hero h1{font-size:clamp(36px,10vw,48px)}.fd-tabs{overflow-x:auto;white-space:nowrap}.fd-tabs button{flex:0 0 auto}}
