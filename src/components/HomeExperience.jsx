@@ -1,4 +1,4 @@
-import { ArrowUpRight, ArrowRight, Scale, Network, BookOpen, Compass, ShieldCheck } from 'lucide-react'
+import { ArrowUpRight, ArrowRight, Scale, Network, BookOpen } from 'lucide-react'
 import './HomeExperience.css'
 
 const signals = [
